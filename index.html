@@ -304,6 +304,7 @@
     }
     .cell-slot:hover { background: #f0f9ff; }
     .cell-slot.drag-over { background: #bae6fd !important; outline: 2px dashed var(--primary); }
+    .cell-slot.swap-selected { outline: 2.5px solid #2563eb !important; background: #dbeafe !important; z-index: 5; }
     .cell-slot.conflict { background: var(--danger-bg) !important; border: 2px solid var(--danger) !important; }
     .cell-slot.combined-cell { background: #ecfdf5; }
     .cell-content {
@@ -501,7 +502,7 @@
         <div class="palette editor-only no-print">
           <h4 style="margin-bottom:6px;">🧩 გაკვეთილების პალიტრა</h4>
           <p style="font-size:10.5px;color:#64748b;margin-bottom:8px;">
-            გადაათრიეთ უჯრაში ან დააკლიკეთ ბარათზე და შემდეგ სასურველ უჯრაზე.
+            გადაათრიეთ უჯრაში ან დააკლიკეთ ბარათზე და შემდეგ სასურველ უჯრაზე. ცხრილში უკვე ჩასმულ გაკვეთილებს ადგილები გაუცვალეთ გადათრევით ან ორჯერ დაკლიკებით.
           </p>
           <div id="paletteContainer"></div>
         </div>
@@ -664,7 +665,7 @@ let session = {
   role: null,        // 'viewer' | 'editor' | 'superadmin'
   schoolId: null,
   schoolName: '',
-  password: '',      // გამოიყენება save / admin ოპერაციებისთვის
+  password: '',
   schoolsList: [],
   isSuperAdminEditing: false
 };
@@ -686,12 +687,13 @@ function defaultTimetableData() {
     combinedPairs: [['I', 'II']],
     splitSubjects: ['მათემატიკა', 'ქართული ენა'],
     bells: { ...DEFAULT_BELLS },
-    grid: {} // key: `${day}-${period}-${grade}` => { teacherId, subject, combinedKey? }
+    grid: {}
   };
 }
 
 let db = defaultTimetableData();
 let selectedChip = null; // { teacherId, subject, grade, partnerGrade }
+let selectedCell = null; // { d, p, g }
 
 // ==================== HELPERS ====================
 function showToast(msg) {
@@ -705,10 +707,16 @@ function showToast(msg) {
 async function apiPost(payload) {
   const res = await fetch(API_URL, {
     method: 'POST',
+    redirect: 'follow',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(payload)
   });
-  return await res.json();
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    throw new Error('სერვერიდან მოვიდა არასწორი პასუხი: ' + text.slice(0, 120));
+  }
 }
 
 function isEditor() {
@@ -837,6 +845,7 @@ function backToSuperAdmin() {
 function logout() {
   session = { role: null, schoolId: null, schoolName: '', password: '', schoolsList: [], isSuperAdminEditing: false };
   selectedChip = null;
+  selectedCell = null;
   document.getElementById('appScreen').style.display = 'none';
   document.getElementById('superAdminScreen').style.display = 'none';
   document.getElementById('loginScreen').style.display = 'flex';
@@ -1004,7 +1013,6 @@ function checkConflicts(d, p, g) {
     const other = db.grid[slotKey(d, p, otherG)];
     if (!other) continue;
     if (other.teacherId === entry.teacherId) {
-      // კლასკომპლექტის გამონაკლისი: თუ ერთსა და იმავე საგანზე პარტნიორ კლასში ზის და საგანი არ იყოფა
       if (otherG === partner && !split && other.subject.trim().toLowerCase() === entry.subject.trim().toLowerCase()) {
         continue;
       }
@@ -1065,6 +1073,7 @@ function renderPalette() {
         chip.onclick = () => selectChip({ teacherId: teacher.id, subject: a.subject, grade: a.grade, partnerGrade: partner }, chip);
         chip.ondragstart = e => {
           selectedChip = { teacherId: teacher.id, subject: a.subject, grade: a.grade, partnerGrade: partner };
+          selectedCell = null;
           e.dataTransfer.setData('text/plain', JSON.stringify(selectedChip));
         };
         list.appendChild(chip);
@@ -1078,6 +1087,7 @@ function renderPalette() {
         chip.onclick = () => selectChip({ teacherId: teacher.id, subject: a.subject, grade: a.grade, partnerGrade: null }, chip);
         chip.ondragstart = e => {
           selectedChip = { teacherId: teacher.id, subject: a.subject, grade: a.grade, partnerGrade: null };
+          selectedCell = null;
           e.dataTransfer.setData('text/plain', JSON.stringify(selectedChip));
         };
         list.appendChild(chip);
@@ -1090,6 +1100,7 @@ function renderPalette() {
 }
 
 function selectChip(payload, el) {
+  selectedCell = null;
   document.querySelectorAll('.lesson-chip').forEach(c => c.classList.remove('selected'));
   if (selectedChip && selectedChip.teacherId === payload.teacherId && selectedChip.subject === payload.subject && selectedChip.grade === payload.grade) {
     selectedChip = null;
@@ -1097,9 +1108,10 @@ function selectChip(payload, el) {
     selectedChip = payload;
     el.classList.add('selected');
   }
+  renderMasterGrid();
 }
 
-// ==================== MASTER GRID ====================
+// ==================== MASTER GRID (WITH MOVE & SWAP) ====================
 function renderMasterGrid() {
   const table = document.getElementById('masterGridTable');
   let html = `<thead><tr><th style="width:36px;">№</th><th style="width:82px;">ზარი</th>`;
@@ -1116,13 +1128,22 @@ function renderMasterGrid() {
         const item = db.grid[key];
         const issues = item ? checkConflicts(d, p, g) : [];
         const partner = getPartnerGrade(g);
-        const isCombinedCell = item && partner && !isSplitSubject(item.subject) && db.grid[slotKey(d, p, partner)]?.subject === item.subject && db.grid[slotKey(d, p, partner)]?.teacherId === item.teacherId;
+        const isCombinedCell = item && partner && !isSplitSubject(item.subject) &&
+          db.grid[slotKey(d, p, partner)]?.subject === item.subject &&
+          db.grid[slotKey(d, p, partner)]?.teacherId === item.teacherId;
+
+        const isSwapSelected = selectedCell && selectedCell.d === d && selectedCell.p === p && selectedCell.g === g;
 
         let cls = 'cell-slot';
         if (issues.length) cls += ' conflict';
         else if (isCombinedCell) cls += ' combined-cell';
+        if (isSwapSelected) cls += ' swap-selected';
+
+        const draggableAttr = (isEditor() && item) ? 'draggable="true"' : '';
+        const dragStartAttr = (isEditor() && item) ? `ondragstart="onCellDragStart(event,${d},${p},'${g}')"` : '';
 
         html += `<td class="${cls}" data-d="${d}" data-p="${p}" data-g="${g}"
+          ${draggableAttr} ${dragStartAttr}
           onclick="onCellClick(${d},${p},'${g}')"
           ondragover="event.preventDefault();this.classList.add('drag-over');"
           ondragleave="this.classList.remove('drag-over');"
@@ -1148,6 +1169,38 @@ function renderMasterGrid() {
   table.innerHTML = html;
 }
 
+function onCellDragStart(e, d, p, g) {
+  selectedChip = null;
+  e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'swap', d, p, g }));
+}
+
+function swapOrMoveCells(from, to) {
+  if (!isEditor()) return;
+  if (from.d === to.d && from.p === to.p && from.g === to.g) return;
+
+  const kFrom = slotKey(from.d, from.p, from.g);
+  const kTo = slotKey(to.d, to.p, to.g);
+  const temp = db.grid[kFrom] || null;
+  const target = db.grid[kTo] || null;
+
+  if (target) {
+    db.grid[kFrom] = target;
+  } else {
+    delete db.grid[kFrom];
+  }
+
+  if (temp) {
+    db.grid[kTo] = temp;
+  } else {
+    delete db.grid[kTo];
+  }
+
+  selectedCell = null;
+  renderPalette();
+  renderMasterGrid();
+  showToast(target ? '🔄 გაკვეთილებმა ადგილები გაცვალეს!' : '➡️ გაკვეთილი გადატანილია!');
+}
+
 function placeLesson(payload, d, p, targetGrade) {
   if (!isEditor() || !payload) return;
   const g1 = payload.grade || targetGrade;
@@ -1165,8 +1218,28 @@ function placeLesson(payload, d, p, targetGrade) {
 }
 
 function onCellClick(d, p, g) {
-  if (!isEditor() || !selectedChip) return;
-  placeLesson(selectedChip, d, p, g);
+  if (!isEditor()) return;
+
+  if (selectedChip) {
+    placeLesson(selectedChip, d, p, g);
+    return;
+  }
+
+  const hasItem = !!db.grid[slotKey(d, p, g)];
+  if (!selectedCell) {
+    if (hasItem) {
+      selectedCell = { d, p, g };
+      renderMasterGrid();
+      showToast('აირჩიეთ მეორე უჯრა ადგილების გასაცვლელად');
+    }
+  } else {
+    if (selectedCell.d === d && selectedCell.p === p && selectedCell.g === g) {
+      selectedCell = null;
+      renderMasterGrid();
+    } else {
+      swapOrMoveCells(selectedCell, { d, p, g });
+    }
+  }
 }
 
 function onCellDrop(e, d, p, g) {
@@ -1175,7 +1248,11 @@ function onCellDrop(e, d, p, g) {
   if (!isEditor()) return;
   try {
     const payload = JSON.parse(e.dataTransfer.getData('text/plain'));
-    placeLesson(payload, d, p, g);
+    if (payload && payload.type === 'swap') {
+      swapOrMoveCells({ d: payload.d, p: payload.p, g: payload.g }, { d, p, g });
+    } else {
+      placeLesson(payload, d, p, g);
+    }
   } catch (err) {}
 }
 
@@ -1191,6 +1268,7 @@ function removeCell(d, p, g) {
     }
   }
   delete db.grid[slotKey(d, p, g)];
+  selectedCell = null;
   renderPalette();
   renderMasterGrid();
 }
@@ -1217,7 +1295,6 @@ function renderTeacherView() {
       });
 
       if (found.length) {
-        // კლასკომპლექტის დათვლა 1 საათად
         const grouped = {};
         found.forEach(f => {
           if (!grouped[f.subj]) grouped[f.subj] = [];
