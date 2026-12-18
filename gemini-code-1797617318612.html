@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>სასკოლო გაკვეთილების ცხრილი — მრავალსკოლიანი სისტემა</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #3b82f6;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --day-mon: #dbeafe;
+      --day-tue: #dcfce7;
+      --day-wed: #fef9c3;
+      --day-thu: #f3e8ff;
+      --day-fri: #ffe4e6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, 'Noto Sans Georgian', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    /* LOGIN SCREEN */
+    #loginScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    }
+    .login-box {
+      background: #fff;
+      width: 100%;
+      max-width: 400px;
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .login-box h1 {
+      font-size: 20px;
+      color: var(--primary);
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .login-box p.subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 20px;
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 5px;
+      font-size: 12px;
+    }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+    .form-group input:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-sm { padding: 5px 10px; font-size: 11px; }
+    .btn-full { width: 100%; padding: 11px; font-size: 14px; }
+
+    .error-msg {
+      background: var(--danger-bg);
+      color: var(--danger);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    /* TOP HEADER */
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .topbar h2 { font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .badge-role {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.2);
+      font-weight: 600;
+    }
+    .topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 16px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .container { padding: 14px 16px; max-width: 100%; }
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    /* SUPER ADMIN PANEL */
+    #superAdminScreen { display: none; min-height: 100vh; }
+    .schools-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    .schools-table th, .schools-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    .schools-table th { background: #f1f5f9; }
+
+    /* EDITOR LAYOUT */
+    #appScreen { display: none; min-height: 100vh; }
+    .editor-layout {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 1000px) {
+      .editor-layout { grid-template-columns: 1fr; }
+    }
+
+    /* PALETTE */
+    .palette {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      max-height: 80vh;
+      overflow-y: auto;
+      position: sticky;
+      top: 64px;
+    }
+    .teacher-group {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+    .teacher-group-header {
+      background: #f8fafc;
+      padding: 6px 8px;
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .chip-list { display: flex; flex-wrap: wrap; gap: 5px; padding: 6px; }
+    .lesson-chip {
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      color: #1e3a8a;
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 11px;
+      cursor: grab;
+      user-select: none;
+      display: inline-flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .lesson-chip.selected {
+      outline: 2px solid var(--primary);
+      background: #dbeafe;
+    }
+    .lesson-chip.done {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #94a3b8;
+    }
+    .lesson-chip.combined {
+      background: #ecfdf5;
+      border-color: #34d399;
+      color: #065f46;
+    }
+    .lesson-chip.split {
+      background: #fff7ed;
+      border-color: #fdba74;
+      color: #9a3412;
+    }
+
+    /* MASTER GRID */
+    .grid-wrap {
+      overflow-x: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    table.master-grid {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1150px;
+      font-size: 11px;
+    }
+    table.master-grid th, table.master-grid td {
+      border: 1px solid #94a3b8;
+      padding: 3px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    table.master-grid thead th {
+      background: #e2e8f0;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 5px 2px;
+      font-size: 11px;
+    }
+    .day-banner td {
+      font-weight: 800;
+      text-align: left !important;
+      padding: 5px 10px !important;
+      font-size: 12px;
+      letter-spacing: 0.3px;
+    }
+    .day-0 { background: var(--day-mon); }
+    .day-1 { background: var(--day-tue); }
+    .day-2 { background: var(--day-wed); }
+    .day-3 { background: var(--day-thu); }
+    .day-4 { background: var(--day-fri); }
+
+    .cell-slot {
+      min-width: 82px;
+      height: 46px;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.1s;
+    }
+    .cell-slot:hover { background: #f0f9ff; }
+    .cell-slot.drag-over { background: #bae6fd !important; outline: 2px dashed var(--primary); }
+    .cell-slot.conflict { background: var(--danger-bg) !important; border: 2px solid var(--danger) !important; }
+    .cell-slot.combined-cell { background: #ecfdf5; }
+    .cell-content {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      line-height: 1.2;
+      padding: 1px;
+    }
+    .cell-subj { font-weight: 700; font-size: 10.5px; }
+    .cell-teach { font-size: 9.5px; color: #334155; }
+    .cell-del {
+      position: absolute;
+      top: 1px;
+      right: 2px;
+      font-size: 9px;
+      color: var(--danger);
+      cursor: pointer;
+      display: none;
+      background: rgba(255,255,255,0.85);
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+    .cell-slot:hover .cell-del { display: block; }
+    .conflict-tag { font-size: 8.5px; color: var(--danger); font-weight: 700; }
+
+    /* FORMS & TABLES */
+    .form-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 10px; }
+    .form-row .field { display: flex; flex-direction: column; gap: 3px; }
+    .form-row label { font-size: 11px; font-weight: 600; }
+    .form-row input, .form-row select {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    .data-table th, .data-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+    .data-table th { background: #f1f5f9; }
+    .tag {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 600;
+      margin: 1px;
+      background: #e2e8f0;
+    }
+    .tag-blue { background: #dbeafe; color: #1e40af; }
+    .tag-green { background: #dcfce7; color: #166534; }
+    .tag-orange { background: #ffedd5; color: #9a3412; }
+    .tag-red { background: #fee2e2; color: #991b1b; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-size: 12px;
+      z-index: 999;
+      display: none;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+
+    /* PRINT A4 LANDSCAPE B&W */
+    @media print {
+      @page { size: A4 landscape; margin: 6mm; }
+      body { background: #fff !important; color: #000 !important; font-size: 9px !important; }
+      .no-print, .topbar, .tabs, .palette, .cell-del, .toast, #loginScreen, #superAdminScreen { display: none !important; }
+      #appScreen { display: block !important; }
+      .editor-layout { display: block !important; }
+      .container { padding: 0 !important; }
+      .card, .grid-wrap { border: none !important; padding: 0 !important; margin: 0 !important; }
+      table.master-grid, table.data-table { min-width: 100% !important; font-size: 8.5px !important; }
+      table.master-grid th, table.master-grid td, table.data-table th, table.data-table td {
+        border: 1px solid #000 !important;
+        background: #fff !important;
+        color: #000 !important;
+        padding: 2px !important;
+      }
+      .day-banner td { background: #e5e5e5 !important; font-weight: 700 !important; }
+      .cell-slot { height: 28px !important; min-width: auto !important; }
+      .cell-slot.conflict { border: 1px solid #000 !important; }
+      .print-title { display: block !important; text-align: center; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+    }
+    .print-title { display: none; }
+  </style>
+</head>
+<body>
+
+<!-- ==================== LOGIN SCREEN ==================== -->
+<div id="loginScreen">
+  <div class="login-box">
+    <h1>🏫 გაკვეთილების ცხრილი</h1>
+    <p class="subtitle">მრავალსკოლიანი დაცული სისტემა</p>
+    <div id="loginError" class="error-msg"></div>
+    <div class="form-group">
+      <label for="loginSchoolId">სკოლის კოდი (მაგ: gubi)</label>
+      <input type="text" id="loginSchoolId" placeholder="შეიყვანეთ სკოლის კოდი" autocomplete="username" />
+    </div>
+    <div class="form-group">
+      <label for="loginPassword">პაროლი</label>
+      <input type="password" id="loginPassword" placeholder="შეიყვანეთ პაროლი" autocomplete="current-password" />
+    </div>
+    <button id="loginBtn" class="btn btn-primary btn-full" onclick="handleLogin()">შესვლა</button>
+    <p style="font-size:11px;color:#64748b;margin-top:14px;text-align:center;">
+      მონაცემები დაცულია Google Sheets ბაზაში.<br>
+      სუპერ-ადმინის კოდი: <b>admin</b>
+    </p>
+  </div>
+</div>
+
+<!-- ==================== SUPER ADMIN PANEL ==================== -->
+<div id="superAdminScreen">
+  <div class="topbar">
+    <h2>👑 სუპერ-ადმინის პანელი <span class="badge-role">ყველა სკოლა</span></h2>
+    <div class="topbar-actions">
+      <button class="btn btn-outline btn-sm" onclick="logout()">გასვლა</button>
+    </div>
+  </div>
+  <div class="container">
+    <div class="card">
+      <h3>➕ ახალი სკოლის დამატება</h3>
+      <div class="form-row" style="margin-top:10px;">
+        <div class="field">
+          <label>სკოლის კოდი (ლათინურად)</label>
+          <input type="text" id="newSchoolId" placeholder="მაგ: skola2" />
+        </div>
+        <div class="field">
+          <label>სკოლის დასახელება</label>
+          <input type="text" id="newSchoolName" placeholder="მაგ: ქუთაისის №1 სკოლა" style="min-width:220px;" />
+        </div>
+        <div class="field">
+          <label>ნახვის პაროლი (მასწავლებლები)</label>
+          <input type="text" id="newSchoolViewPass" placeholder="მაგ: 1111" />
+        </div>
+        <div class="field">
+          <label>მართვის პაროლი (დირექცია)</label>
+          <input type="text" id="newSchoolEditPass" placeholder="მაგ: admin2026" />
+        </div>
+        <button class="btn btn-success" onclick="adminAddSchool()">დამატება</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📋 რეგისტრირებული სკოლები</h3>
+      <table class="schools-table">
+        <thead>
+          <tr>
+            <th>კოდი</th>
+            <th>დასახელება</th>
+            <th>ნახვის პაროლი</th>
+            <th>მართვის პაროლი</th>
+            <th>ბოლო განახლება</th>
+            <th>მოქმედებები</th>
+          </tr>
+        </thead>
+        <tbody id="schoolsListBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MAIN TIMETABLE APP ==================== -->
+<div id="appScreen">
+  <div class="topbar no-print">
+    <h2 id="topSchoolTitle">🏫 სკოლის ცხრილი <span id="roleBadge" class="badge-role"></span></h2>
+    <div class="topbar-actions">
+      <button id="backToAdminBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="backToSuperAdmin()">⬅ სკოლების სია</button>
+      <button id="saveCloudBtn" class="btn btn-success btn-sm" style="display:none;" onclick="saveToCloud()">💾 შენახვა ბაზაში</button>
+      <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ A4 ბეჭდვა</button>
+      <button class="btn btn-outline btn-sm" onclick="logout()">გასვლა</button>
+    </div>
+  </div>
+
+  <div class="tabs no-print">
+    <button class="tab-btn active" data-tab="master" onclick="switchTab('master')">📅 საერთო ცხრილი (I–XII)</button>
+    <button class="tab-btn" data-tab="teacherView" onclick="switchTab('teacherView')">👨‍🏫 მასწავლებლის ხედი</button>
+    <button class="tab-btn" data-tab="classView" onclick="switchTab('classView')">🎒 კლასის ხედი</button>
+    <button class="tab-btn editor-only" data-tab="teachers" onclick="switchTab('teachers')">⚙️ მასწავლებლები და დატვირთვა</button>
+    <button class="tab-btn editor-only" data-tab="settings" onclick="switchTab('settings')">🔗 ზარები, კლასკომპლექტი და ფაილი</button>
+  </div>
+
+  <div class="container">
+    <div class="print-title" id="printHeaderTitle"></div>
+
+    <!-- TAB: MASTER GRID -->
+    <div id="tab-master" class="tab-pane">
+      <div id="masterLayout" class="editor-layout">
+        <div class="palette editor-only no-print">
+          <h4 style="margin-bottom:6px;">🧩 გაკვეთილების პალიტრა</h4>
+          <p style="font-size:10.5px;color:#64748b;margin-bottom:8px;">
+            გადაათრიეთ უჯრაში ან დააკლიკეთ ბარათზე და შემდეგ სასურველ უჯრაზე.
+          </p>
+          <div id="paletteContainer"></div>
+        </div>
+        <div class="grid-wrap">
+          <table class="master-grid" id="masterGridTable"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: TEACHER VIEW -->
+    <div id="tab-teacherView" class="tab-pane" style="display:none;">
+      <div class="card">
+        <div class="form-row no-print">
+          <div class="field">
+            <label>აირჩიეთ მასწავლებელი</label>
+            <select id="teacherViewSelect" onchange="renderTeacherView()"></select>
+          </div>
+          <span id="teacherHoursInfo" style="font-weight:700;color:#1e3a8a;margin-left:10px;"></span>
+        </div>
+        <div id="teacherViewContent"></div>
+      </div>
+    </div>
+
+    <!-- TAB: CLASS VIEW -->
+    <div id="tab-classView" class="tab-pane" style="display:none;">
+      <div class="card">
+        <div class="form-row no-print">
+          <div class="field">
+            <label>აირჩიეთ კლასი</label>
+            <select id="classViewSelect" onchange="renderClassView()"></select>
+          </div>
+        </div>
+        <div id="classViewContent"></div>
+      </div>
+    </div>
+
+    <!-- TAB: TEACHERS & ASSIGNMENTS (EDITOR ONLY) -->
+    <div id="tab-teachers" class="tab-pane" style="display:none;">
+      <div class="card">
+        <h3>➕ მასწავლებლის დამატება</h3>
+        <div class="form-row" style="margin-top:8px;">
+          <div class="field">
+            <label>სახელი და გვარი</label>
+            <input type="text" id="tNameInput" placeholder="მაგ: კოტე რამინაშვილი" />
+          </div>
+          <button class="btn btn-primary" onclick="addTeacher()">დამატება</button>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>მასწავლებელი</th>
+              <th>უქმე დღეები</th>
+              <th>მოსვლის საათი (დღეების მიხედვით)</th>
+              <th>მოქმედება</th>
+            </tr>
+          </thead>
+          <tbody id="teachersTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>📚 საგნის და საათების მიბმა</h3>
+        <div class="form-row" style="margin-top:8px;">
+          <div class="field">
+            <label>მასწავლებელი</label>
+            <select id="assignTeacher"></select>
+          </div>
+          <div class="field">
+            <label>საგანი</label>
+            <input type="text" id="assignSubject" placeholder="მაგ: მათემატიკა" />
+          </div>
+          <div class="field">
+            <label>კლასი</label>
+            <select id="assignGrade"></select>
+          </div>
+          <div class="field">
+            <label>საათი/კვირა</label>
+            <input type="number" id="assignHours" value="2" min="1" max="15" style="width:70px;" />
+          </div>
+          <button class="btn btn-success" onclick="addAssignment()">მიბმა</button>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>მასწავლებელი</th>
+              <th>საგანი</th>
+              <th>კლასი</th>
+              <th>საათი</th>
+              <th>წაშლა</th>
+            </tr>
+          </thead>
+          <tbody id="assignmentsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB: SETTINGS (BELLS, COMBINED CLASSES, JSON) -->
+    <div id="tab-settings" class="tab-pane" style="display:none;">
+      <div class="card">
+        <h3>🔗 კლასკომპლექტები და გაყოფადი საგნები</h3>
+        <div class="form-row" style="margin-top:8px;">
+          <div class="field">
+            <label>პირველი კლასი</label>
+            <select id="combGradeA"></select>
+          </div>
+          <div class="field">
+            <label>მეორე კლასი</label>
+            <select id="combGradeB"></select>
+          </div>
+          <button class="btn btn-primary" onclick="addCombinedPair()">🔗 კლასკომპლექტის დამატება</button>
+        </div>
+        <div id="combinedPairsList" style="margin:8px 0;"></div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px solid #e2e8f0;" />
+        <div class="form-row">
+          <div class="field">
+            <label>გაყოფადი საგანი (რომელიც კლასკომპლექტშიც იყოფა)</label>
+            <input type="text" id="splitSubjectInput" placeholder="მაგ: მათემატიკა" />
+          </div>
+          <button class="btn btn-outline" onclick="addSplitSubject()">✂️ დამატება</button>
+        </div>
+        <div id="splitSubjectsList" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="card">
+        <h3>💾 სარეზერვო ასლი (JSON ფაილი)</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button class="btn btn-outline" onclick="exportJSON()">⬇️ JSON ექსპორტი</button>
+          <label class="btn btn-outline" style="cursor:pointer;">
+            ⬆️ JSON იმპორტი
+            <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ==================== CONFIG ====================
+const API_URL = 'https://script.google.com/macros/s/AKfycbwpdBgH0QBav1ZOYuRAZNgbdlWf2cIiJNVCYjJX56bX75gYgIC-FMnlLfVZwhO_P2M83Q/exec';
+
+const DAYS = ['ორშაბათი', 'სამშაბათი', 'ოთხშაბათი', 'ხუთშაბათი', 'პარასკევი'];
+const GRADES = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+const PERIODS = [1, 2, 3, 4, 5, 6, 7];
+const DEFAULT_BELLS = {
+  1: '09:00–09:40',
+  2: '09:45–10:25',
+  3: '10:30–11:10',
+  4: '11:20–12:00', // 10-წთ დიდი დასვენება მე-3-ს შემდეგ
+  5: '12:05–12:45',
+  6: '12:50–13:30',
+  7: '13:35–14:15'
+};
+
+// ==================== SESSION STATE ====================
+let session = {
+  role: null,        // 'viewer' | 'editor' | 'superadmin'
+  schoolId: null,
+  schoolName: '',
+  password: '',      // გამოიყენება save / admin ოპერაციებისთვის
+  schoolsList: [],
+  isSuperAdminEditing: false
+};
+
+function defaultTimetableData() {
+  return {
+    teachers: [
+      { id: 't1', name: 'კოტე რამინაშვილი', dayOff: [], earliestPeriod: {} },
+      { id: 't2', name: 'ნინო ბერიძე', dayOff: [], earliestPeriod: {} }
+    ],
+    assignments: [
+      { id: 'a1', teacherId: 't1', subject: 'კომპ. ტექნოლოგიები', grade: 'I', hours: 1 },
+      { id: 'a2', teacherId: 't1', subject: 'კომპ. ტექნოლოგიები', grade: 'II', hours: 1 },
+      { id: 'a3', teacherId: 't1', subject: 'მათემატიკა', grade: 'I', hours: 2 },
+      { id: 'a4', teacherId: 't1', subject: 'მათემატიკა', grade: 'II', hours: 2 },
+      { id: 'a5', teacherId: 't2', subject: 'ქართული ენა', grade: 'I', hours: 3 },
+      { id: 'a6', teacherId: 't2', subject: 'ქართული ენა', grade: 'II', hours: 3 }
+    ],
+    combinedPairs: [['I', 'II']],
+    splitSubjects: ['მათემატიკა', 'ქართული ენა'],
+    bells: { ...DEFAULT_BELLS },
+    grid: {} // key: `${day}-${period}-${grade}` => { teacherId, subject, combinedKey? }
+  };
+}
+
+let db = defaultTimetableData();
+let selectedChip = null; // { teacherId, subject, grade, partnerGrade }
+
+// ==================== HELPERS ====================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.style.display = 'none', 2800);
+}
+
+async function apiPost(payload) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  return await res.json();
+}
+
+function isEditor() {
+  return session.role === 'editor' || session.role === 'superadmin';
+}
+
+function getTeacher(id) {
+  return db.teachers.find(t => t.id === id);
+}
+
+function getPartnerGrade(grade) {
+  for (const [a, b] of (db.combinedPairs || [])) {
+    if (a === grade) return b;
+    if (b === grade) return a;
+  }
+  return null;
+}
+
+function isSplitSubject(subj) {
+  const s = String(subj || '').trim().toLowerCase();
+  return (db.splitSubjects || []).some(x => x.trim().toLowerCase() === s);
+}
+
+function hasAssignmentForGrade(teacherId, subject, grade) {
+  return db.assignments.some(a =>
+    a.teacherId === teacherId &&
+    a.subject.trim().toLowerCase() === subject.trim().toLowerCase() &&
+    a.grade === grade
+  );
+}
+
+function slotKey(d, p, g) { return `${d}-${p}-${g}`; }
+
+// ==================== AUTH & NAVIGATION ====================
+async function handleLogin() {
+  const schoolId = document.getElementById('loginSchoolId').value.trim().toLowerCase();
+  const password = document.getElementById('loginPassword').value.trim();
+  const errEl = document.getElementById('loginError');
+  const btn = document.getElementById('loginBtn');
+  errEl.style.display = 'none';
+
+  if (!schoolId || !password) {
+    errEl.textContent = 'შეიყვანეთ სკოლის კოდი და პაროლი.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'მოწმდება...';
+  try {
+    const resp = await apiPost({ action: 'login', schoolId, password });
+    if (!resp.ok) {
+      errEl.textContent = resp.error || 'შესვლა ვერ მოხერხდა';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    session.password = password;
+    session.role = resp.role;
+
+    if (resp.role === 'superadmin') {
+      session.schoolsList = resp.schools || [];
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('superAdminScreen').style.display = 'block';
+      renderSchoolsList();
+    } else {
+      session.schoolId = resp.schoolId;
+      session.schoolName = resp.schoolName;
+      session.isSuperAdminEditing = false;
+      loadSchoolData(resp.timetableData);
+      openAppScreen();
+    }
+  } catch (e) {
+    errEl.textContent = 'ბაზასთან კავშირის შეცდომა: ' + e.message;
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'შესვლა';
+  }
+}
+
+function loadSchoolData(raw) {
+  if (raw && typeof raw === 'object' && Array.isArray(raw.teachers)) {
+    db = {
+      teachers: raw.teachers || [],
+      assignments: raw.assignments || [],
+      combinedPairs: raw.combinedPairs || [],
+      splitSubjects: raw.splitSubjects || ['მათემატიკა', 'ქართული ენა'],
+      bells: raw.bells || { ...DEFAULT_BELLS },
+      grid: raw.grid || {}
+    };
+  } else {
+    db = defaultTimetableData();
+  }
+}
+
+function openAppScreen() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('superAdminScreen').style.display = 'none';
+  document.getElementById('appScreen').style.display = 'block';
+
+  document.getElementById('topSchoolTitle').innerHTML =
+    `🏫 ${session.schoolName} <span class="badge-role">${isEditor() ? 'რედაქტორი' : 'მხოლოდ ნახვა'}</span>`;
+  document.getElementById('printHeaderTitle').textContent = `${session.schoolName} — გაკვეთილების ცხრილი`;
+
+  document.getElementById('saveCloudBtn').style.display = isEditor() ? 'inline-flex' : 'none';
+  document.getElementById('backToAdminBtn').style.display = session.isSuperAdminEditing ? 'inline-flex' : 'none';
+
+  document.querySelectorAll('.editor-only').forEach(el => {
+    el.style.display = isEditor() ? '' : 'none';
+  });
+  document.getElementById('masterLayout').style.gridTemplateColumns = isEditor() ? '290px 1fr' : '1fr';
+
+  switchTab('master');
+  populateDropdowns();
+  renderAll();
+}
+
+function backToSuperAdmin() {
+  document.getElementById('appScreen').style.display = 'none';
+  document.getElementById('superAdminScreen').style.display = 'block';
+  session.isSuperAdminEditing = false;
+  refreshAdminSchools();
+}
+
+function logout() {
+  session = { role: null, schoolId: null, schoolName: '', password: '', schoolsList: [], isSuperAdminEditing: false };
+  selectedChip = null;
+  document.getElementById('appScreen').style.display = 'none';
+  document.getElementById('superAdminScreen').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginPassword').value = '';
+}
+
+// ==================== SUPER ADMIN FUNCTIONS ====================
+function renderSchoolsList() {
+  const body = document.getElementById('schoolsListBody');
+  body.innerHTML = '';
+  if (!session.schoolsList.length) {
+    body.innerHTML = '<tr><td colspan="6" style="text-align:center;">სკოლები არ არის დამატებული</td></tr>';
+    return;
+  }
+  session.schoolsList.forEach(s => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><b>${s.schoolId}</b></td>
+      <td>${s.schoolName}</td>
+      <td><code>${s.viewPass}</code></td>
+      <td><code>${s.editPass}</code></td>
+      <td>${s.updatedAt || '—'}</td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" onclick="adminOpenSchool('${s.schoolId}','${s.editPass}')">გახსნა / რედაქტირება</button>
+        <button class="btn btn-danger btn-sm" onclick="adminDeleteSchool('${s.schoolId}')">წაშლა</button>
+      </td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+async function refreshAdminSchools() {
+  const resp = await apiPost({ action: 'login', schoolId: 'admin', password: session.password });
+  if (resp.ok && resp.role === 'superadmin') {
+    session.schoolsList = resp.schools || [];
+    renderSchoolsList();
+  }
+}
+
+async function adminAddSchool() {
+  const schoolId = document.getElementById('newSchoolId').value.trim().toLowerCase();
+  const schoolName = document.getElementById('newSchoolName').value.trim();
+  const viewPass = document.getElementById('newSchoolViewPass').value.trim();
+  const editPass = document.getElementById('newSchoolEditPass').value.trim();
+  if (!schoolId || !schoolName || !viewPass || !editPass) {
+    showToast('შეავსეთ ყველა ველი!');
+    return;
+  }
+  const resp = await apiPost({
+    action: 'addSchool',
+    adminKey: session.password,
+    schoolId, schoolName, viewPass, editPass
+  });
+  if (resp.ok) {
+    showToast('სკოლა წარმატებით დაემატა!');
+    document.getElementById('newSchoolId').value = '';
+    document.getElementById('newSchoolName').value = '';
+    document.getElementById('newSchoolViewPass').value = '';
+    document.getElementById('newSchoolEditPass').value = '';
+    refreshAdminSchools();
+  } else {
+    showToast('შეცდომა: ' + resp.error);
+  }
+}
+
+async function adminDeleteSchool(schoolId) {
+  if (!confirm(`ნამდვილად გსურთ სკოლის (${schoolId}) წაშლა?`)) return;
+  const resp = await apiPost({ action: 'deleteSchool', adminKey: session.password, schoolId });
+  if (resp.ok) {
+    showToast('სკოლა წაიშალა');
+    refreshAdminSchools();
+  } else {
+    showToast('შეცდომა: ' + resp.error);
+  }
+}
+
+async function adminOpenSchool(schoolId, editPass) {
+  const resp = await apiPost({ action: 'login', schoolId, password: editPass });
+  if (resp.ok) {
+    session.schoolId = resp.schoolId;
+    session.schoolName = resp.schoolName;
+    session.isSuperAdminEditing = true;
+    loadSchoolData(resp.timetableData);
+    openAppScreen();
+  } else {
+    showToast('სკოლის გახსნა ვერ მოხერხდა');
+  }
+}
+
+async function saveToCloud() {
+  if (!isEditor()) return;
+  const btn = document.getElementById('saveCloudBtn');
+  btn.disabled = true;
+  btn.textContent = 'ინახება...';
+  try {
+    const resp = await apiPost({
+      action: 'save',
+      schoolId: session.schoolId,
+      password: session.password,
+      timetableData: db
+    });
+    if (resp.ok) {
+      showToast('✅ ცხრილი შენახულია Google Sheets-ში!');
+    } else {
+      showToast('❌ შეცდომა: ' + resp.error);
+    }
+  } catch (e) {
+    showToast('❌ კავშირის შეცდომა: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '💾 შენახვა ბაზაში';
+  }
+}
+
+// ==================== TABS & DROPDOWNS ====================
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.tab-pane').forEach(p => p.style.display = 'none');
+  document.getElementById('tab-' + tabId).style.display = 'block';
+  if (tabId === 'teacherView') renderTeacherView();
+  if (tabId === 'classView') renderClassView();
+}
+
+function populateDropdowns() {
+  const gradeOpts = GRADES.map(g => `<option value="${g}">${g} კლ.</option>`).join('');
+  ['assignGrade', 'classViewSelect', 'combGradeA', 'combGradeB'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = gradeOpts;
+  });
+  const tOpts = db.teachers.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+  ['assignTeacher', 'teacherViewSelect'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = tOpts;
+  });
+}
+
+function renderAll() {
+  renderPalette();
+  renderMasterGrid();
+  renderTeachersTable();
+  renderAssignmentsTable();
+  renderSettings();
+  renderTeacherView();
+  renderClassView();
+}
+
+// ==================== CONFLICT DETECTION ====================
+function checkConflicts(d, p, g) {
+  const entry = db.grid[slotKey(d, p, g)];
+  if (!entry) return [];
+  const issues = [];
+  const teacher = getTeacher(entry.teacherId);
+
+  if (teacher) {
+    if ((teacher.dayOff || []).includes(d)) issues.push('უქმე დღე');
+    const minP = teacher.earliestPeriod ? Number(teacher.earliestPeriod[d] || 1) : 1;
+    if (p < minP) issues.push(`მოდის მე-${minP}-დან`);
+  }
+
+  const partner = getPartnerGrade(g);
+  const split = isSplitSubject(entry.subject);
+
+  for (const otherG of GRADES) {
+    if (otherG === g) continue;
+    const other = db.grid[slotKey(d, p, otherG)];
+    if (!other) continue;
+    if (other.teacherId === entry.teacherId) {
+      // კლასკომპლექტის გამონაკლისი: თუ ერთსა და იმავე საგანზე პარტნიორ კლასში ზის და საგანი არ იყოფა
+      if (otherG === partner && !split && other.subject.trim().toLowerCase() === entry.subject.trim().toLowerCase()) {
+        continue;
+      }
+      if (otherG === partner && split) {
+        issues.push('იყოფა!');
+      } else {
+        issues.push(`გადაკვეთა (${otherG})`);
+      }
+    }
+  }
+  return issues;
+}
+
+// ==================== PALETTE ====================
+function countPlacedHours(teacherId, subject, grade) {
+  let count = 0;
+  for (const k in db.grid) {
+    const item = db.grid[k];
+    const g = k.split('-')[2];
+    if (item && item.teacherId === teacherId && item.subject === subject && g === grade) {
+      count++;
+    }
+  }
+  return count;
+}
+
+function renderPalette() {
+  const container = document.getElementById('paletteContainer');
+  container.innerHTML = '';
+
+  db.teachers.forEach(teacher => {
+    const tAssigns = db.assignments.filter(a => a.teacherId === teacher.id);
+    if (!tAssigns.length) return;
+
+    const grp = document.createElement('div');
+    grp.className = 'teacher-group';
+    grp.innerHTML = `<div class="teacher-group-header"><span>👨‍🏫 ${teacher.name}</span></div>`;
+    const list = document.createElement('div');
+    list.className = 'chip-list';
+
+    const usedKeys = new Set();
+    tAssigns.forEach(a => {
+      const k = `${a.subject.toLowerCase()}-${a.grade}`;
+      if (usedKeys.has(k)) return;
+
+      const partner = getPartnerGrade(a.grade);
+      const split = isSplitSubject(a.subject);
+      const canCombine = partner && !split && hasAssignmentForGrade(teacher.id, a.subject, partner);
+
+      if (canCombine) {
+        usedKeys.add(k);
+        usedKeys.add(`${a.subject.toLowerCase()}-${partner}`);
+        const placed = countPlacedHours(teacher.id, a.subject, a.grade);
+        const chip = document.createElement('div');
+        chip.className = 'lesson-chip combined' + (placed >= a.hours ? ' done' : '');
+        chip.draggable = true;
+        chip.innerHTML = `<b>🔗 ${a.grade}+${partner} • ${a.subject}</b><span>${placed}/${a.hours} სთ</span>`;
+        chip.onclick = () => selectChip({ teacherId: teacher.id, subject: a.subject, grade: a.grade, partnerGrade: partner }, chip);
+        chip.ondragstart = e => {
+          selectedChip = { teacherId: teacher.id, subject: a.subject, grade: a.grade, partnerGrade: partner };
+          e.dataTransfer.setData('text/plain', JSON.stringify(selectedChip));
+        };
+        list.appendChild(chip);
+      } else {
+        usedKeys.add(k);
+        const placed = countPlacedHours(teacher.id, a.subject, a.grade);
+        const chip = document.createElement('div');
+        chip.className = 'lesson-chip' + (split && partner ? ' split' : '') + (placed >= a.hours ? ' done' : '');
+        chip.draggable = true;
+        chip.innerHTML = `<b>${split && partner ? '✂️ ' : ''}${a.grade} • ${a.subject}</b><span>${placed}/${a.hours} სთ</span>`;
+        chip.onclick = () => selectChip({ teacherId: teacher.id, subject: a.subject, grade: a.grade, partnerGrade: null }, chip);
+        chip.ondragstart = e => {
+          selectedChip = { teacherId: teacher.id, subject: a.subject, grade: a.grade, partnerGrade: null };
+          e.dataTransfer.setData('text/plain', JSON.stringify(selectedChip));
+        };
+        list.appendChild(chip);
+      }
+    });
+
+    grp.appendChild(list);
+    container.appendChild(grp);
+  });
+}
+
+function selectChip(payload, el) {
+  document.querySelectorAll('.lesson-chip').forEach(c => c.classList.remove('selected'));
+  if (selectedChip && selectedChip.teacherId === payload.teacherId && selectedChip.subject === payload.subject && selectedChip.grade === payload.grade) {
+    selectedChip = null;
+  } else {
+    selectedChip = payload;
+    el.classList.add('selected');
+  }
+}
+
+// ==================== MASTER GRID ====================
+function renderMasterGrid() {
+  const table = document.getElementById('masterGridTable');
+  let html = `<thead><tr><th style="width:36px;">№</th><th style="width:82px;">ზარი</th>`;
+  GRADES.forEach(g => html += `<th>${g} კლ.</th>`);
+  html += `</tr></thead><tbody>`;
+
+  DAYS.forEach((dayName, d) => {
+    html += `<tr class="day-banner day-${d}"><td colspan="${GRADES.length + 2}">📅 ${dayName}</td></tr>`;
+    PERIODS.forEach(p => {
+      const bell = (db.bells && db.bells[p]) || DEFAULT_BELLS[p] || '';
+      html += `<tr><td style="font-weight:700;">${p}</td><td style="font-size:10px;color:#475569;">${bell}${p===3?'<br><small style="color:#b45309;">შემდ. 10წთ დასვ.</small>':''}</td>`;
+      GRADES.forEach(g => {
+        const key = slotKey(d, p, g);
+        const item = db.grid[key];
+        const issues = item ? checkConflicts(d, p, g) : [];
+        const partner = getPartnerGrade(g);
+        const isCombinedCell = item && partner && !isSplitSubject(item.subject) && db.grid[slotKey(d, p, partner)]?.subject === item.subject && db.grid[slotKey(d, p, partner)]?.teacherId === item.teacherId;
+
+        let cls = 'cell-slot';
+        if (issues.length) cls += ' conflict';
+        else if (isCombinedCell) cls += ' combined-cell';
+
+        html += `<td class="${cls}" data-d="${d}" data-p="${p}" data-g="${g}"
+          onclick="onCellClick(${d},${p},'${g}')"
+          ondragover="event.preventDefault();this.classList.add('drag-over');"
+          ondragleave="this.classList.remove('drag-over');"
+          ondrop="onCellDrop(event,${d},${p},'${g}')">`;
+        if (item) {
+          const t = getTeacher(item.teacherId);
+          html += `<div class="cell-content">
+            <span class="cell-subj">${isCombinedCell ? '🔗 ' : ''}${item.subject}</span>
+            <span class="cell-teach">${t ? t.name : ''}</span>
+            ${issues.length ? `<span class="conflict-tag">⚠️ ${issues[0]}</span>` : ''}
+          </div>`;
+          if (isEditor()) {
+            html += `<span class="cell-del" onclick="event.stopPropagation();removeCell(${d},${p},'${g}')">✕</span>`;
+          }
+        }
+        html += `</td>`;
+      });
+      html += `</tr>`;
+    });
+  });
+
+  html += `</tbody>`;
+  table.innerHTML = html;
+}
+
+function placeLesson(payload, d, p, targetGrade) {
+  if (!isEditor() || !payload) return;
+  const g1 = payload.grade || targetGrade;
+  if (targetGrade !== g1 && targetGrade !== payload.partnerGrade) {
+    showToast(`ეს ბარათი ეკუთვნის ${g1}${payload.partnerGrade ? '+'+payload.partnerGrade : ''} კლასს!`);
+    return;
+  }
+
+  db.grid[slotKey(d, p, payload.grade)] = { teacherId: payload.teacherId, subject: payload.subject };
+  if (payload.partnerGrade) {
+    db.grid[slotKey(d, p, payload.partnerGrade)] = { teacherId: payload.teacherId, subject: payload.subject };
+  }
+  renderPalette();
+  renderMasterGrid();
+}
+
+function onCellClick(d, p, g) {
+  if (!isEditor() || !selectedChip) return;
+  placeLesson(selectedChip, d, p, g);
+}
+
+function onCellDrop(e, d, p, g) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (!isEditor()) return;
+  try {
+    const payload = JSON.parse(e.dataTransfer.getData('text/plain'));
+    placeLesson(payload, d, p, g);
+  } catch (err) {}
+}
+
+function removeCell(d, p, g) {
+  if (!isEditor()) return;
+  const item = db.grid[slotKey(d, p, g)];
+  if (!item) return;
+  const partner = getPartnerGrade(g);
+  if (partner && !isSplitSubject(item.subject)) {
+    const pItem = db.grid[slotKey(d, p, partner)];
+    if (pItem && pItem.teacherId === item.teacherId && pItem.subject === item.subject) {
+      delete db.grid[slotKey(d, p, partner)];
+    }
+  }
+  delete db.grid[slotKey(d, p, g)];
+  renderPalette();
+  renderMasterGrid();
+}
+
+// ==================== TEACHER & CLASS VIEWS ====================
+function renderTeacherView() {
+  const tid = document.getElementById('teacherViewSelect').value;
+  const content = document.getElementById('teacherViewContent');
+  const info = document.getElementById('teacherHoursInfo');
+  if (!tid) { content.innerHTML = ''; info.textContent = ''; return; }
+
+  let totalHours = 0;
+  let html = `<table class="data-table"><thead><tr><th>გაკვ.</th><th>ზარი</th>`;
+  DAYS.forEach(d => html += `<th>${d}</th>`);
+  html += `</tr></thead><tbody>`;
+
+  PERIODS.forEach(p => {
+    html += `<tr><td><b>${p}</b></td><td>${DEFAULT_BELLS[p]}</td>`;
+    DAYS.forEach((_, d) => {
+      const found = [];
+      GRADES.forEach(g => {
+        const it = db.grid[slotKey(d, p, g)];
+        if (it && it.teacherId === tid) found.push({ g, subj: it.subject });
+      });
+
+      if (found.length) {
+        // კლასკომპლექტის დათვლა 1 საათად
+        const grouped = {};
+        found.forEach(f => {
+          if (!grouped[f.subj]) grouped[f.subj] = [];
+          grouped[f.subj].push(f.g);
+        });
+        const labels = Object.entries(grouped).map(([s, gs]) => {
+          totalHours++;
+          return `<b>${gs.join('+')} კლ.</b> ${gs.length > 1 ? '🔗' : ''}<br>${s}`;
+        });
+        html += `<td>${labels.join('<hr>')}</td>`;
+      } else {
+        html += `<td style="color:#cbd5e1;">—</td>`;
+      }
+    });
+    html += `</tr>`;
+  });
+  html += `</tbody></table>`;
+  content.innerHTML = html;
+  info.textContent = `სულ განაწილებული საათი: ${totalHours}`;
+}
+
+function renderClassView() {
+  const g = document.getElementById('classViewSelect').value || 'I';
+  const content = document.getElementById('classViewContent');
+  let html = `<table class="data-table"><thead><tr><th>გაკვ.</th><th>ზარი</th>`;
+  DAYS.forEach(d => html += `<th>${d}</th>`);
+  html += `</tr></thead><tbody>`;
+  PERIODS.forEach(p => {
+    html += `<tr><td><b>${p}</b></td><td>${DEFAULT_BELLS[p]}</td>`;
+    DAYS.forEach((_, d) => {
+      const it = db.grid[slotKey(d, p, g)];
+      if (it) {
+        const t = getTeacher(it.teacherId);
+        html += `<td><b>${it.subject}</b><br><small>${t ? t.name : ''}</small></td>`;
+      } else {
+        html += `<td style="color:#cbd5e1;">—</td>`;
+      }
+    });
+    html += `</tr>`;
+  });
+  html += `</tbody></table>`;
+  content.innerHTML = html;
+}
+
+// ==================== TEACHERS, ASSIGNMENTS & SETTINGS ====================
+function addTeacher() {
+  const name = document.getElementById('tNameInput').value.trim();
+  if (!name) return;
+  db.teachers.push({ id: 't' + Date.now(), name, dayOff: [], earliestPeriod: {} });
+  document.getElementById('tNameInput').value = '';
+  populateDropdowns();
+  renderAll();
+}
+
+function deleteTeacher(id) {
+  if (!confirm('წავშალოთ მასწავლებელი?')) return;
+  db.teachers = db.teachers.filter(t => t.id !== id);
+  db.assignments = db.assignments.filter(a => a.teacherId !== id);
+  for (const k in db.grid) if (db.grid[k].teacherId === id) delete db.grid[k];
+  populateDropdowns();
+  renderAll();
+}
+
+function toggleDayOff(tid, d) {
+  const t = getTeacher(tid);
+  if (!t) return;
+  if (!t.dayOff) t.dayOff = [];
+  const idx = t.dayOff.indexOf(d);
+  if (idx >= 0) t.dayOff.splice(idx, 1);
+  else t.dayOff.push(d);
+  renderMasterGrid();
+}
+
+function setEarliestPeriod(tid, d, val) {
+  const t = getTeacher(tid);
+  if (!t) return;
+  if (!t.earliestPeriod) t.earliestPeriod = {};
+  t.earliestPeriod[d] = Number(val);
+  renderMasterGrid();
+}
+
+function renderTeachersTable() {
+  const body = document.getElementById('teachersTableBody');
+  body.innerHTML = '';
+  db.teachers.forEach(t => {
+    const daysHtml = DAYS.map((dn, d) =>
+      `<label style="margin-right:6px;font-size:11px;">
+        <input type="checkbox" ${(t.dayOff || []).includes(d) ? 'checked' : ''} onchange="toggleDayOff('${t.id}',${d})" /> ${dn.slice(0,3)}
+      </label>`
+    ).join('');
+    const earliestHtml = DAYS.map((dn, d) =>
+      `<span style="font-size:10px;margin-right:4px;">${dn.slice(0,3)}:
+        <select onchange="setEarliestPeriod('${t.id}',${d},this.value)" style="padding:1px;font-size:10px;">
+          ${PERIODS.map(p => `<option value="${p}" ${(t.earliestPeriod?.[d] || 1) == p ? 'selected' : ''}>${p}</option>`).join('')}
+        </select>
+      </span>`
+    ).join('');
+    body.innerHTML += `<tr>
+      <td><b>${t.name}</b></td>
+      <td>${daysHtml}</td>
+      <td>${earliestHtml}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteTeacher('${t.id}')">წაშლა</button></td>
+    </tr>`;
+  });
+}
+
+function addAssignment() {
+  const teacherId = document.getElementById('assignTeacher').value;
+  const subject = document.getElementById('assignSubject').value.trim();
+  const grade = document.getElementById('assignGrade').value;
+  const hours = Number(document.getElementById('assignHours').value) || 1;
+  if (!teacherId || !subject) return;
+  db.assignments.push({ id: 'a' + Date.now(), teacherId, subject, grade, hours });
+  document.getElementById('assignSubject').value = '';
+  renderAll();
+}
+
+function deleteAssignment(id) {
+  db.assignments = db.assignments.filter(a => a.id !== id);
+  renderAll();
+}
+
+function renderAssignmentsTable() {
+  const body = document.getElementById('assignmentsTableBody');
+  body.innerHTML = '';
+  db.assignments.forEach(a => {
+    const t = getTeacher(a.teacherId);
+    body.innerHTML += `<tr>
+      <td>${t ? t.name : '—'}</td>
+      <td>${a.subject}</td>
+      <td>${a.grade} კლ.</td>
+      <td>${a.hours} სთ</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteAssignment('${a.id}')">✕</button></td>
+    </tr>`;
+  });
+}
+
+function addCombinedPair() {
+  const a = document.getElementById('combGradeA').value;
+  const b = document.getElementById('combGradeB').value;
+  if (a === b) { showToast('აირჩიეთ ორი სხვადასხვა კლასი'); return; }
+  db.combinedPairs.push([a, b]);
+  renderAll();
+}
+
+function removeCombinedPair(idx) {
+  db.combinedPairs.splice(idx, 1);
+  renderAll();
+}
+
+function addSplitSubject() {
+  const s = document.getElementById('splitSubjectInput').value.trim();
+  if (!s) return;
+  if (!db.splitSubjects.includes(s)) db.splitSubjects.push(s);
+  document.getElementById('splitSubjectInput').value = '';
+  renderAll();
+}
+
+function removeSplitSubject(idx) {
+  db.splitSubjects.splice(idx, 1);
+  renderAll();
+}
+
+function renderSettings() {
+  document.getElementById('combinedPairsList').innerHTML = (db.combinedPairs || []).map((p, i) =>
+    `<span class="tag tag-green">🔗 ${p[0]} + ${p[1]} <b style="cursor:pointer;" onclick="removeCombinedPair(${i})">✕</b></span>`
+  ).join(' ');
+  document.getElementById('splitSubjectsList').innerHTML = (db.splitSubjects || []).map((s, i) =>
+    `<span class="tag tag-orange">✂️ ${s} <b style="cursor:pointer;" onclick="removeSplitSubject(${i})">✕</b></span>`
+  ).join(' ');
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${session.schoolId || 'school'}-timetable.json`;
+  a.click();
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      loadSchoolData(JSON.parse(ev.target.result));
+      renderAll();
+      showToast('JSON ფაილი ჩაიტვირთა! დააჭირეთ "შენახვა ბაზაში".');
+    } catch (err) {
+      showToast('არასწორი JSON ფაილი');
+    }
+  };
+  reader.readAsText(file);
+}
+</script>
+</body>
+</html>
