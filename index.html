@@ -407,7 +407,7 @@
     <p class="subtitle">მრავალსკოლიანი დაცული სისტემა</p>
     <div id="loginError" class="error-msg"></div>
     <div class="form-group">
-      <label for="loginSchoolId">სკოლის კოდი (მაგ: gubi)</label>
+      <label for="loginSchoolId">სკოლის კოდი</label>
       <input type="text" id="loginSchoolId" placeholder="შეიყვანეთ სკოლის კოდი" autocomplete="username" />
     </div>
     <div class="form-group">
@@ -416,8 +416,7 @@
     </div>
     <button id="loginBtn" class="btn btn-primary btn-full" onclick="handleLogin()">შესვლა</button>
     <p style="font-size:11px;color:#64748b;margin-top:14px;text-align:center;">
-      მონაცემები დაცულია Google Sheets ბაზაში.<br>
-      სუპერ-ადმინის კოდი: <b>admin</b>
+      მონაცემები დაცულია Google Sheets ბაზაში.
     </p>
   </div>
 </div>
@@ -599,11 +598,11 @@
       </div>
     </div>
 
-    <!-- TAB: SETTINGS (BELLS, COMBINED CLASSES, JSON) -->
+    <!-- TAB: SETTINGS (INDIVIDUAL COMBINED CLASSES, JSON) -->
     <div id="tab-settings" class="tab-pane" style="display:none;">
       <div class="card">
-        <h3>🔗 კლასკომპლექტები და გაყოფადი საგნები</h3>
-        <div class="form-row" style="margin-top:8px;">
+        <h3>🔗 კლასკომპლექტები და საგნების წესები (ინდივიდუალურად)</h3>
+        <div class="form-row" style="margin-top:10px;">
           <div class="field">
             <label>პირველი კლასი</label>
             <select id="combGradeA"></select>
@@ -612,19 +611,20 @@
             <label>მეორე კლასი</label>
             <select id="combGradeB"></select>
           </div>
-          <button class="btn btn-primary" onclick="addCombinedPair()">🔗 კლასკომპლექტის დამატება</button>
-        </div>
-        <div id="combinedPairsList" style="margin:8px 0;"></div>
-
-        <hr style="margin:12px 0;border:none;border-top:1px solid #e2e8f0;" />
-        <div class="form-row">
           <div class="field">
-            <label>გაყოფადი საგანი (რომელიც კლასკომპლექტშიც იყოფა)</label>
-            <input type="text" id="splitSubjectInput" placeholder="მაგ: მათემატიკა" />
+            <label>გაერთიანების წესი</label>
+            <select id="combMode">
+              <option value="all_except">ყველა ერთიანდება, გარდა მითითებულისა (მაგ. VIII+IX)</option>
+              <option value="only_selected">მხოლოდ მითითებული საგნები ერთიანდება (მაგ. V+VI)</option>
+            </select>
           </div>
-          <button class="btn btn-outline" onclick="addSplitSubject()">✂️ დამატება</button>
+          <div class="field" style="flex:1;min-width:220px;">
+            <label>საგნები (მძიმით გამოყოფილი)</label>
+            <input type="text" id="combSubjects" placeholder="მაგ: მათემატიკა, ქართული ენა" />
+          </div>
+          <button class="btn btn-primary" onclick="addCombinedPair()">🔗 დამატება</button>
         </div>
-        <div id="splitSubjectsList" style="margin-top:6px;"></div>
+        <div id="combinedPairsList" style="margin-top:10px;"></div>
       </div>
 
       <div class="card">
@@ -654,7 +654,7 @@ const DEFAULT_BELLS = {
   1: '09:00–09:40',
   2: '09:45–10:25',
   3: '10:30–11:10',
-  4: '11:20–12:00', // 10-წთ დიდი დასვენება მე-3-ს შემდეგ
+  4: '11:20–12:00',
   5: '12:05–12:45',
   6: '12:50–13:30',
   7: '13:35–14:15'
@@ -662,7 +662,7 @@ const DEFAULT_BELLS = {
 
 // ==================== SESSION STATE ====================
 let session = {
-  role: null,        // 'viewer' | 'editor' | 'superadmin'
+  role: null,
   schoolId: null,
   schoolName: '',
   password: '',
@@ -676,15 +676,11 @@ function defaultTimetableData() {
       { id: 't1', name: 'კოტე რამინაშვილი', dayOff: [], earliestPeriod: {} },
       { id: 't2', name: 'ნინო ბერიძე', dayOff: [], earliestPeriod: {} }
     ],
-    assignments: [
-      { id: 'a1', teacherId: 't1', subject: 'კომპ. ტექნოლოგიები', grade: 'I', hours: 1 },
-      { id: 'a2', teacherId: 't1', subject: 'კომპ. ტექნოლოგიები', grade: 'II', hours: 1 },
-      { id: 'a3', teacherId: 't1', subject: 'მათემატიკა', grade: 'I', hours: 2 },
-      { id: 'a4', teacherId: 't1', subject: 'მათემატიკა', grade: 'II', hours: 2 },
-      { id: 'a5', teacherId: 't2', subject: 'ქართული ენა', grade: 'I', hours: 3 },
-      { id: 'a6', teacherId: 't2', subject: 'ქართული ენა', grade: 'II', hours: 3 }
+    assignments: [],
+    combinedPairs: [
+      { a: 'VIII', b: 'IX', mode: 'all_except', subjects: ['მათემატიკა', 'ქართული ენა'] },
+      { a: 'V', b: 'VI', mode: 'only_selected', subjects: ['კომპ. ტექნოლოგიები', 'სპორტი'] }
     ],
-    combinedPairs: [['I', 'II']],
     splitSubjects: ['მათემატიკა', 'ქართული ენა'],
     bells: { ...DEFAULT_BELLS },
     grid: {}
@@ -692,8 +688,8 @@ function defaultTimetableData() {
 }
 
 let db = defaultTimetableData();
-let selectedChip = null; // { teacherId, subject, grade, partnerGrade }
-let selectedCell = null; // { d, p, g }
+let selectedChip = null;
+let selectedCell = null;
 
 // ==================== HELPERS ====================
 function showToast(msg) {
@@ -727,17 +723,49 @@ function getTeacher(id) {
   return db.teachers.find(t => t.id === id);
 }
 
-function getPartnerGrade(grade) {
-  for (const [a, b] of (db.combinedPairs || [])) {
-    if (a === grade) return b;
-    if (b === grade) return a;
+// აბრუნებს კლასკომპლექტის სრულ წესს ამ კლასისთვის (ძველ და ახალ ფორმატთან თავსებადია)
+function getCombinedRule(grade) {
+  for (const item of (db.combinedPairs || [])) {
+    if (Array.isArray(item)) {
+      if (item[0] === grade || item[1] === grade) {
+        return {
+          a: item[0],
+          b: item[1],
+          partner: item[0] === grade ? item[1] : item[0],
+          mode: 'all_except',
+          subjects: db.splitSubjects || ['მათემატიკა', 'ქართული ენა']
+        };
+      }
+    } else if (item && (item.a === grade || item.b === grade)) {
+      return {
+        a: item.a,
+        b: item.b,
+        partner: item.a === grade ? item.b : item.a,
+        mode: item.mode || 'all_except',
+        subjects: item.subjects || []
+      };
+    }
   }
   return null;
 }
 
-function isSplitSubject(subj) {
+function getPartnerGrade(grade) {
+  const rule = getCombinedRule(grade);
+  return rule ? rule.partner : null;
+}
+
+// ამოწმებს, იყოფა თუ არა კონკრეტული საგანი კონკრეტული კლასის კლასკომპლექტში
+function isSplitSubjectForGrade(subj, grade) {
+  const rule = getCombinedRule(grade);
+  if (!rule) return false;
   const s = String(subj || '').trim().toLowerCase();
-  return (db.splitSubjects || []).some(x => x.trim().toLowerCase() === s);
+  const list = (rule.subjects || []).map(x => String(x).trim().toLowerCase());
+  const inList = list.includes(s);
+
+  if (rule.mode === 'only_selected') {
+    return !inList;
+  }
+  return inList;
 }
 
 function hasAssignmentForGrade(teacherId, subject, grade) {
@@ -1006,7 +1034,7 @@ function checkConflicts(d, p, g) {
   }
 
   const partner = getPartnerGrade(g);
-  const split = isSplitSubject(entry.subject);
+  const split = isSplitSubjectForGrade(entry.subject, g);
 
   for (const otherG of GRADES) {
     if (otherG === g) continue;
@@ -1059,7 +1087,7 @@ function renderPalette() {
       if (usedKeys.has(k)) return;
 
       const partner = getPartnerGrade(a.grade);
-      const split = isSplitSubject(a.subject);
+      const split = isSplitSubjectForGrade(a.subject, a.grade);
       const canCombine = partner && !split && hasAssignmentForGrade(teacher.id, a.subject, partner);
 
       if (canCombine) {
@@ -1128,7 +1156,7 @@ function renderMasterGrid() {
         const item = db.grid[key];
         const issues = item ? checkConflicts(d, p, g) : [];
         const partner = getPartnerGrade(g);
-        const isCombinedCell = item && partner && !isSplitSubject(item.subject) &&
+        const isCombinedCell = item && partner && !isSplitSubjectForGrade(item.subject, g) &&
           db.grid[slotKey(d, p, partner)]?.subject === item.subject &&
           db.grid[slotKey(d, p, partner)]?.teacherId === item.teacherId;
 
@@ -1183,17 +1211,11 @@ function swapOrMoveCells(from, to) {
   const temp = db.grid[kFrom] || null;
   const target = db.grid[kTo] || null;
 
-  if (target) {
-    db.grid[kFrom] = target;
-  } else {
-    delete db.grid[kFrom];
-  }
+  if (target) db.grid[kFrom] = target;
+  else delete db.grid[kFrom];
 
-  if (temp) {
-    db.grid[kTo] = temp;
-  } else {
-    delete db.grid[kTo];
-  }
+  if (temp) db.grid[kTo] = temp;
+  else delete db.grid[kTo];
 
   selectedCell = null;
   renderPalette();
@@ -1261,7 +1283,7 @@ function removeCell(d, p, g) {
   const item = db.grid[slotKey(d, p, g)];
   if (!item) return;
   const partner = getPartnerGrade(g);
-  if (partner && !isSplitSubject(item.subject)) {
+  if (partner && !isSplitSubjectForGrade(item.subject, g)) {
     const pItem = db.grid[slotKey(d, p, partner)];
     if (pItem && pItem.teacherId === item.teacherId && pItem.subject === item.subject) {
       delete db.grid[slotKey(d, p, partner)];
@@ -1435,9 +1457,16 @@ function renderAssignmentsTable() {
 function addCombinedPair() {
   const a = document.getElementById('combGradeA').value;
   const b = document.getElementById('combGradeB').value;
+  const mode = document.getElementById('combMode').value;
+  const rawSubjects = document.getElementById('combSubjects').value;
+  const subjects = rawSubjects.split(',').map(s => s.trim()).filter(Boolean);
+
   if (a === b) { showToast('აირჩიეთ ორი სხვადასხვა კლასი'); return; }
-  db.combinedPairs.push([a, b]);
+
+  db.combinedPairs.push({ a, b, mode, subjects });
+  document.getElementById('combSubjects').value = '';
   renderAll();
+  showToast(`🔗 კლასკომპლექტი ${a}+${b} დამატებულია!`);
 }
 
 function removeCombinedPair(idx) {
@@ -1445,26 +1474,31 @@ function removeCombinedPair(idx) {
   renderAll();
 }
 
-function addSplitSubject() {
-  const s = document.getElementById('splitSubjectInput').value.trim();
-  if (!s) return;
-  if (!db.splitSubjects.includes(s)) db.splitSubjects.push(s);
-  document.getElementById('splitSubjectInput').value = '';
-  renderAll();
-}
-
-function removeSplitSubject(idx) {
-  db.splitSubjects.splice(idx, 1);
-  renderAll();
-}
-
 function renderSettings() {
-  document.getElementById('combinedPairsList').innerHTML = (db.combinedPairs || []).map((p, i) =>
-    `<span class="tag tag-green">🔗 ${p[0]} + ${p[1]} <b style="cursor:pointer;" onclick="removeCombinedPair(${i})">✕</b></span>`
-  ).join(' ');
-  document.getElementById('splitSubjectsList').innerHTML = (db.splitSubjects || []).map((s, i) =>
-    `<span class="tag tag-orange">✂️ ${s} <b style="cursor:pointer;" onclick="removeSplitSubject(${i})">✕</b></span>`
-  ).join(' ');
+  const listEl = document.getElementById('combinedPairsList');
+  if (!db.combinedPairs || !db.combinedPairs.length) {
+    listEl.innerHTML = '<p style="color:#64748b;font-size:12px;">კლასკომპლექტები არ არის დამატებული.</p>';
+    return;
+  }
+
+  listEl.innerHTML = db.combinedPairs.map((item, i) => {
+    const a = Array.isArray(item) ? item[0] : item.a;
+    const b = Array.isArray(item) ? item[1] : item.b;
+    const mode = Array.isArray(item) ? 'all_except' : item.mode;
+    const subjects = Array.isArray(item) ? (db.splitSubjects || []) : (item.subjects || []);
+    const modeText = mode === 'only_selected'
+      ? 'მხოლოდ ეს საგნები ერთიანდება'
+      : 'ყველა ერთიანდება, გარდა';
+    const badgeCls = mode === 'only_selected' ? 'tag-blue' : 'tag-green';
+
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:6px;background:#f8fafc;">
+      <div>
+        <span class="tag ${badgeCls}">🔗 ${a} + ${b}</span>
+        <span style="font-size:11.5px;margin-left:6px;"><b>${modeText}:</b> ${subjects.length ? subjects.join(', ') : '—'}</span>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="removeCombinedPair(${i})">✕ წაშლა</button>
+    </div>`;
+  }).join('');
 }
 
 function exportJSON() {
