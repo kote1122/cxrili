@@ -307,6 +307,10 @@
     .cell-slot.swap-selected { outline: 2.5px solid #2563eb !important; background: #dbeafe !important; z-index: 5; }
     .cell-slot.conflict { background: var(--danger-bg) !important; border: 2px solid var(--danger) !important; }
     .cell-slot.combined-cell { background: #ecfdf5; }
+    .cell-slot.off-shift {
+      background: repeating-linear-gradient(45deg, #f1f5f9, #f1f5f9 6px, #e2e8f0 6px, #e2e8f0 12px);
+      opacity: 0.65;
+    }
     .cell-content {
       display: flex;
       flex-direction: column;
@@ -374,6 +378,23 @@
       box-shadow: 0 8px 20px rgba(0,0,0,0.25);
     }
 
+    /* SHIFT GRID IN SETTINGS */
+    .shift-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .shift-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
     /* PRINT A4 LANDSCAPE B&W */
     @media print {
       @page { size: A4 landscape; margin: 6mm; }
@@ -392,6 +413,7 @@
       }
       .day-banner td { background: #e5e5e5 !important; font-weight: 700 !important; }
       .cell-slot { height: 28px !important; min-width: auto !important; }
+      .cell-slot.off-shift { background: #f2f2f2 !important; }
       .cell-slot.conflict { border: 1px solid #000 !important; }
       .print-title { display: block !important; text-align: center; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
     }
@@ -489,7 +511,7 @@
     <button class="tab-btn" data-tab="teacherView" onclick="switchTab('teacherView')">👨‍🏫 მასწავლებლის ხედი</button>
     <button class="tab-btn" data-tab="classView" onclick="switchTab('classView')">🎒 კლასის ხედი</button>
     <button class="tab-btn editor-only" data-tab="teachers" onclick="switchTab('teachers')">⚙️ მასწავლებლები და დატვირთვა</button>
-    <button class="tab-btn editor-only" data-tab="settings" onclick="switchTab('settings')">🔗 ზარები, კლასკომპლექტი და ფაილი</button>
+    <button class="tab-btn editor-only" data-tab="settings" onclick="switchTab('settings')">🔗 ზარები, ცვლები, კლასკომპლექტი</button>
   </div>
 
   <div class="container">
@@ -533,6 +555,7 @@
             <label>აირჩიეთ კლასი</label>
             <select id="classViewSelect" onchange="renderClassView()"></select>
           </div>
+          <span id="classShiftBadge" style="margin-left:8px;"></span>
         </div>
         <div id="classViewContent"></div>
       </div>
@@ -598,8 +621,45 @@
       </div>
     </div>
 
-    <!-- TAB: SETTINGS (INDIVIDUAL COMBINED CLASSES, JSON) -->
+    <!-- TAB: SETTINGS (BELLS, SHIFTS, COMBINED CLASSES, JSON) -->
     <div id="tab-settings" class="tab-pane" style="display:none;">
+      <!-- BELLS EDITOR -->
+      <div class="card">
+        <h3>🔔 ზარების განრიგი და გაკვეთილების რაოდენობა</h3>
+        <p style="font-size:11.5px;color:#64748b;margin-top:4px;">
+          შეგიძლიათ შეცვალოთ ზარის დროები და დაამატოთ გაკვეთილები (მაგ. მე-8–მე-12 გაკვეთილი მეორე ცვლისა და შეჭრილი ცხრილისთვის).
+        </p>
+        <div class="form-row" style="margin-top:10px;">
+          <div class="field">
+            <label>გაკვეთილების რაოდენობა დღეში</label>
+            <select id="periodCountSelect" onchange="changePeriodCount(this.value)">
+              <option value="6">6 გაკვეთილი</option>
+              <option value="7">7 გაკვეთილი</option>
+              <option value="8">8 გაკვეთილი</option>
+              <option value="9">9 გაკვეთილი</option>
+              <option value="10">10 გაკვეთილი</option>
+              <option value="11">11 გაკვეთილი</option>
+              <option value="12">12 გაკვეთილი</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>დიდი დასვენება (10 წთ) რომლის შემდეგ?</label>
+            <select id="bigBreakAfterSelect" onchange="changeBigBreakAfter(this.value)"></select>
+          </div>
+        </div>
+        <div id="bellsEditorGrid" class="shift-grid"></div>
+      </div>
+
+      <!-- SHIFTS / STAGGERED SCHEDULE -->
+      <div class="card">
+        <h3>🕒 ცვლები და შეჭრილი ცხრილი (კლასების მიხედვით)</h3>
+        <p style="font-size:11.5px;color:#64748b;margin-top:4px;">
+          მიუთითეთ თითოეული კლასის გაკვეთილების დიაპაზონი (მაგ. I ცვლა: <b>1–6</b>, შეჭრილი ცხრილი: <b>4–9</b>, II ცვლა: <b>6–11</b>). საერთო ცხრილში ცვლის გარეთ უჯრები დაიჩრდილება.
+        </p>
+        <div id="shiftsEditorGrid" class="shift-grid"></div>
+      </div>
+
+      <!-- COMBINED CLASSES -->
       <div class="card">
         <h3>🔗 კლასკომპლექტები და საგნების წესები (ინდივიდუალურად)</h3>
         <div class="form-row" style="margin-top:10px;">
@@ -627,6 +687,7 @@
         <div id="combinedPairsList" style="margin-top:10px;"></div>
       </div>
 
+      <!-- JSON BACKUP -->
       <div class="card">
         <h3>💾 სარეზერვო ასლი (JSON ფაილი)</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
@@ -649,7 +710,6 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwpdBgH0QBav1ZOYuRAZNgb
 
 const DAYS = ['ორშაბათი', 'სამშაბათი', 'ოთხშაბათი', 'ხუთშაბათი', 'პარასკევი'];
 const GRADES = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
-const PERIODS = [1, 2, 3, 4, 5, 6, 7];
 const DEFAULT_BELLS = {
   1: '09:00–09:40',
   2: '09:45–10:25',
@@ -657,7 +717,12 @@ const DEFAULT_BELLS = {
   4: '11:20–12:00',
   5: '12:05–12:45',
   6: '12:50–13:30',
-  7: '13:35–14:15'
+  7: '13:35–14:15',
+  8: '14:20–15:00',
+  9: '15:05–15:45',
+  10: '15:50–16:30',
+  11: '16:35–17:15',
+  12: '17:20–18:00'
 };
 
 // ==================== SESSION STATE ====================
@@ -682,7 +747,10 @@ function defaultTimetableData() {
       { a: 'V', b: 'VI', mode: 'only_selected', subjects: ['კომპ. ტექნოლოგიები', 'სპორტი'] }
     ],
     splitSubjects: ['მათემატიკა', 'ქართული ენა'],
+    periodCount: 7,
+    bigBreakAfter: 3,
     bells: { ...DEFAULT_BELLS },
+    classShifts: {}, // { 'I': { start: 1, end: 5 }, 'V': { start: 4, end: 9 } }
     grid: {}
   };
 }
@@ -690,6 +758,24 @@ function defaultTimetableData() {
 let db = defaultTimetableData();
 let selectedChip = null;
 let selectedCell = null;
+
+function getPeriods() {
+  const n = Math.max(6, Math.min(12, Number(db.periodCount) || 7));
+  return Array.from({ length: n }, (_, i) => i + 1);
+}
+
+function getClassShift(grade) {
+  const maxP = getPeriods().length;
+  const s = (db.classShifts && db.classShifts[grade]) || {};
+  const start = Math.max(1, Math.min(maxP, Number(s.start) || 1));
+  const end = Math.max(start, Math.min(maxP, Number(s.end) || maxP));
+  return { start, end };
+}
+
+function isInClassShift(p, grade) {
+  const sh = getClassShift(grade);
+  return p >= sh.start && p <= sh.end;
+}
 
 // ==================== HELPERS ====================
 function showToast(msg) {
@@ -723,14 +809,12 @@ function getTeacher(id) {
   return db.teachers.find(t => t.id === id);
 }
 
-// აბრუნებს კლასკომპლექტის სრულ წესს ამ კლასისთვის (ძველ და ახალ ფორმატთან თავსებადია)
 function getCombinedRule(grade) {
   for (const item of (db.combinedPairs || [])) {
     if (Array.isArray(item)) {
       if (item[0] === grade || item[1] === grade) {
         return {
-          a: item[0],
-          b: item[1],
+          a: item[0], b: item[1],
           partner: item[0] === grade ? item[1] : item[0],
           mode: 'all_except',
           subjects: db.splitSubjects || ['მათემატიკა', 'ქართული ენა']
@@ -738,8 +822,7 @@ function getCombinedRule(grade) {
       }
     } else if (item && (item.a === grade || item.b === grade)) {
       return {
-        a: item.a,
-        b: item.b,
+        a: item.a, b: item.b,
         partner: item.a === grade ? item.b : item.a,
         mode: item.mode || 'all_except',
         subjects: item.subjects || []
@@ -754,18 +837,13 @@ function getPartnerGrade(grade) {
   return rule ? rule.partner : null;
 }
 
-// ამოწმებს, იყოფა თუ არა კონკრეტული საგანი კონკრეტული კლასის კლასკომპლექტში
 function isSplitSubjectForGrade(subj, grade) {
   const rule = getCombinedRule(grade);
   if (!rule) return false;
   const s = String(subj || '').trim().toLowerCase();
   const list = (rule.subjects || []).map(x => String(x).trim().toLowerCase());
   const inList = list.includes(s);
-
-  if (rule.mode === 'only_selected') {
-    return !inList;
-  }
-  return inList;
+  return rule.mode === 'only_selected' ? !inList : inList;
 }
 
 function hasAssignmentForGrade(teacherId, subject, grade) {
@@ -833,7 +911,10 @@ function loadSchoolData(raw) {
       assignments: raw.assignments || [],
       combinedPairs: raw.combinedPairs || [],
       splitSubjects: raw.splitSubjects || ['მათემატიკა', 'ქართული ენა'],
-      bells: raw.bells || { ...DEFAULT_BELLS },
+      periodCount: Number(raw.periodCount) || 7,
+      bigBreakAfter: raw.bigBreakAfter !== undefined ? Number(raw.bigBreakAfter) : 3,
+      bells: { ...DEFAULT_BELLS, ...(raw.bells || {}) },
+      classShifts: raw.classShifts || {},
       grid: raw.grid || {}
     };
   } else {
@@ -975,11 +1056,8 @@ async function saveToCloud() {
       password: session.password,
       timetableData: db
     });
-    if (resp.ok) {
-      showToast('✅ ცხრილი შენახულია Google Sheets-ში!');
-    } else {
-      showToast('❌ შეცდომა: ' + resp.error);
-    }
+    if (resp.ok) showToast('✅ ცხრილი შენახულია Google Sheets-ში!');
+    else showToast('❌ შეცდომა: ' + resp.error);
   } catch (e) {
     showToast('❌ კავშირის შეცდომა: ' + e.message);
   } finally {
@@ -1026,6 +1104,11 @@ function checkConflicts(d, p, g) {
   if (!entry) return [];
   const issues = [];
   const teacher = getTeacher(entry.teacherId);
+
+  if (!isInClassShift(p, g)) {
+    const sh = getClassShift(g);
+    issues.push(`ცვლის გარეთ (${sh.start}–${sh.end})`);
+  }
 
   if (teacher) {
     if ((teacher.dayOff || []).includes(d)) issues.push('უქმე დღე');
@@ -1139,21 +1222,31 @@ function selectChip(payload, el) {
   renderMasterGrid();
 }
 
-// ==================== MASTER GRID (WITH MOVE & SWAP) ====================
+// ==================== MASTER GRID (WITH SHIFTS, MOVE & SWAP) ====================
 function renderMasterGrid() {
   const table = document.getElementById('masterGridTable');
-  let html = `<thead><tr><th style="width:36px;">№</th><th style="width:82px;">ზარი</th>`;
-  GRADES.forEach(g => html += `<th>${g} კლ.</th>`);
+  const periods = getPeriods();
+  const maxP = periods.length;
+  const breakAfter = Number(db.bigBreakAfter) || 0;
+
+  let html = `<thead><tr><th style="width:36px;">№</th><th style="width:86px;">ზარი</th>`;
+  GRADES.forEach(g => {
+    const sh = getClassShift(g);
+    const shiftLabel = (sh.start > 1 || sh.end < maxP) ? `<br><small style="font-weight:500;color:#475569;">(${sh.start}–${sh.end})</small>` : '';
+    html += `<th>${g} კლ.${shiftLabel}</th>`;
+  });
   html += `</tr></thead><tbody>`;
 
   DAYS.forEach((dayName, d) => {
     html += `<tr class="day-banner day-${d}"><td colspan="${GRADES.length + 2}">📅 ${dayName}</td></tr>`;
-    PERIODS.forEach(p => {
+    periods.forEach(p => {
       const bell = (db.bells && db.bells[p]) || DEFAULT_BELLS[p] || '';
-      html += `<tr><td style="font-weight:700;">${p}</td><td style="font-size:10px;color:#475569;">${bell}${p===3?'<br><small style="color:#b45309;">შემდ. 10წთ დასვ.</small>':''}</td>`;
+      const breakHtml = (p === breakAfter) ? '<br><small style="color:#b45309;">შემდ. 10წთ დასვ.</small>' : '';
+      html += `<tr><td style="font-weight:700;">${p}</td><td style="font-size:10px;color:#475569;">${bell}${breakHtml}</td>`;
       GRADES.forEach(g => {
         const key = slotKey(d, p, g);
         const item = db.grid[key];
+        const inShift = isInClassShift(p, g);
         const issues = item ? checkConflicts(d, p, g) : [];
         const partner = getPartnerGrade(g);
         const isCombinedCell = item && partner && !isSplitSubjectForGrade(item.subject, g) &&
@@ -1163,6 +1256,7 @@ function renderMasterGrid() {
         const isSwapSelected = selectedCell && selectedCell.d === d && selectedCell.p === p && selectedCell.g === g;
 
         let cls = 'cell-slot';
+        if (!inShift && !item) cls += ' off-shift';
         if (issues.length) cls += ' conflict';
         else if (isCombinedCell) cls += ' combined-cell';
         if (isSwapSelected) cls += ' swap-selected';
@@ -1302,13 +1396,15 @@ function renderTeacherView() {
   const info = document.getElementById('teacherHoursInfo');
   if (!tid) { content.innerHTML = ''; info.textContent = ''; return; }
 
+  const periods = getPeriods();
   let totalHours = 0;
   let html = `<table class="data-table"><thead><tr><th>გაკვ.</th><th>ზარი</th>`;
   DAYS.forEach(d => html += `<th>${d}</th>`);
   html += `</tr></thead><tbody>`;
 
-  PERIODS.forEach(p => {
-    html += `<tr><td><b>${p}</b></td><td>${DEFAULT_BELLS[p]}</td>`;
+  periods.forEach(p => {
+    const bell = (db.bells && db.bells[p]) || DEFAULT_BELLS[p] || '';
+    html += `<tr><td><b>${p}</b></td><td>${bell}</td>`;
     DAYS.forEach((_, d) => {
       const found = [];
       GRADES.forEach(g => {
@@ -1341,11 +1437,16 @@ function renderTeacherView() {
 function renderClassView() {
   const g = document.getElementById('classViewSelect').value || 'I';
   const content = document.getElementById('classViewContent');
+  const sh = getClassShift(g);
+  const badge = document.getElementById('classShiftBadge');
+  badge.innerHTML = `<span class="tag tag-blue">ცვლა: ${sh.start}–${sh.end} გაკვეთილი</span>`;
+
   let html = `<table class="data-table"><thead><tr><th>გაკვ.</th><th>ზარი</th>`;
   DAYS.forEach(d => html += `<th>${d}</th>`);
   html += `</tr></thead><tbody>`;
-  PERIODS.forEach(p => {
-    html += `<tr><td><b>${p}</b></td><td>${DEFAULT_BELLS[p]}</td>`;
+  for (let p = sh.start; p <= sh.end; p++) {
+    const bell = (db.bells && db.bells[p]) || DEFAULT_BELLS[p] || '';
+    html += `<tr><td><b>${p}</b></td><td>${bell}</td>`;
     DAYS.forEach((_, d) => {
       const it = db.grid[slotKey(d, p, g)];
       if (it) {
@@ -1356,12 +1457,12 @@ function renderClassView() {
       }
     });
     html += `</tr>`;
-  });
+  }
   html += `</tbody></table>`;
   content.innerHTML = html;
 }
 
-// ==================== TEACHERS, ASSIGNMENTS & SETTINGS ====================
+// ==================== TEACHERS & ASSIGNMENTS ====================
 function addTeacher() {
   const name = document.getElementById('tNameInput').value.trim();
   if (!name) return;
@@ -1400,6 +1501,7 @@ function setEarliestPeriod(tid, d, val) {
 
 function renderTeachersTable() {
   const body = document.getElementById('teachersTableBody');
+  const periods = getPeriods();
   body.innerHTML = '';
   db.teachers.forEach(t => {
     const daysHtml = DAYS.map((dn, d) =>
@@ -1410,7 +1512,7 @@ function renderTeachersTable() {
     const earliestHtml = DAYS.map((dn, d) =>
       `<span style="font-size:10px;margin-right:4px;">${dn.slice(0,3)}:
         <select onchange="setEarliestPeriod('${t.id}',${d},this.value)" style="padding:1px;font-size:10px;">
-          ${PERIODS.map(p => `<option value="${p}" ${(t.earliestPeriod?.[d] || 1) == p ? 'selected' : ''}>${p}</option>`).join('')}
+          ${periods.map(p => `<option value="${p}" ${(t.earliestPeriod?.[d] || 1) == p ? 'selected' : ''}>${p}</option>`).join('')}
         </select>
       </span>`
     ).join('');
@@ -1454,6 +1556,36 @@ function renderAssignmentsTable() {
   });
 }
 
+// ==================== SETTINGS: BELLS, SHIFTS & COMBINED CLASSES ====================
+function changePeriodCount(val) {
+  db.periodCount = Number(val) || 7;
+  renderAll();
+  showToast(`გაკვეთილების რაოდენობა შეიცვალა: ${db.periodCount}`);
+}
+
+function changeBigBreakAfter(val) {
+  db.bigBreakAfter = Number(val) || 0;
+  renderMasterGrid();
+}
+
+function updateBellTime(p, val) {
+  if (!db.bells) db.bells = { ...DEFAULT_BELLS };
+  db.bells[p] = val.trim();
+  renderMasterGrid();
+  renderTeacherView();
+  renderClassView();
+}
+
+function updateClassShift(grade, field, val) {
+  if (!db.classShifts) db.classShifts = {};
+  const cur = getClassShift(grade);
+  cur[field] = Number(val) || 1;
+  if (cur.end < cur.start) cur.end = cur.start;
+  db.classShifts[grade] = cur;
+  renderMasterGrid();
+  renderClassView();
+}
+
 function addCombinedPair() {
   const a = document.getElementById('combGradeA').value;
   const b = document.getElementById('combGradeB').value;
@@ -1475,6 +1607,51 @@ function removeCombinedPair(idx) {
 }
 
 function renderSettings() {
+  const periods = getPeriods();
+
+  // Bells editor
+  const pSelect = document.getElementById('periodCountSelect');
+  if (pSelect) pSelect.value = String(periods.length);
+
+  const bSelect = document.getElementById('bigBreakAfterSelect');
+  if (bSelect) {
+    bSelect.innerHTML = `<option value="0">არცერთის შემდეგ</option>` +
+      periods.map(p => `<option value="${p}" ${Number(db.bigBreakAfter) === p ? 'selected' : ''}>მე-${p} გაკვეთილის შემდეგ</option>`).join('');
+  }
+
+  const bellsGrid = document.getElementById('bellsEditorGrid');
+  if (bellsGrid) {
+    bellsGrid.innerHTML = periods.map(p => {
+      const val = (db.bells && db.bells[p]) || DEFAULT_BELLS[p] || '';
+      return `<div class="shift-box">
+        <label style="font-weight:700;font-size:11.5px;">🔔 მე-${p} გაკვეთილი</label>
+        <input type="text" value="${val}" onchange="updateBellTime(${p}, this.value)" style="padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;" />
+      </div>`;
+    }).join('');
+  }
+
+  // Shifts editor
+  const shiftsGrid = document.getElementById('shiftsEditorGrid');
+  if (shiftsGrid) {
+    shiftsGrid.innerHTML = GRADES.map(g => {
+      const sh = getClassShift(g);
+      return `<div class="shift-box">
+        <label style="font-weight:700;font-size:11.5px;">🎒 ${g} კლასი</label>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;">
+          <span>დან:</span>
+          <select onchange="updateClassShift('${g}','start',this.value)" style="padding:3px;border-radius:5px;border:1px solid #cbd5e1;">
+            ${periods.map(p => `<option value="${p}" ${sh.start === p ? 'selected' : ''}>${p}</option>`).join('')}
+          </select>
+          <span>მდე:</span>
+          <select onchange="updateClassShift('${g}','end',this.value)" style="padding:3px;border-radius:5px;border:1px solid #cbd5e1;">
+            ${periods.map(p => `<option value="${p}" ${sh.end === p ? 'selected' : ''}>${p}</option>`).join('')}
+          </select>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Combined classes list
   const listEl = document.getElementById('combinedPairsList');
   if (!db.combinedPairs || !db.combinedPairs.length) {
     listEl.innerHTML = '<p style="color:#64748b;font-size:12px;">კლასკომპლექტები არ არის დამატებული.</p>';
