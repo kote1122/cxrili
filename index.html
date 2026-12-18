@@ -239,11 +239,6 @@
       outline: 2px solid var(--primary);
       background: #dbeafe;
     }
-    .lesson-chip.done {
-      background: #f1f5f9;
-      border-color: #cbd5e1;
-      color: #94a3b8;
-    }
     .lesson-chip.combined {
       background: #ecfdf5;
       border-color: #34d399;
@@ -253,6 +248,12 @@
       background: #fff7ed;
       border-color: #fdba74;
       color: #9a3412;
+    }
+    .lesson-chip.done {
+      background: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+      color: #94a3b8 !important;
+      opacity: 0.6;
     }
 
     /* MASTER GRID */
@@ -750,7 +751,7 @@ function defaultTimetableData() {
     periodCount: 7,
     bigBreakAfter: 3,
     bells: { ...DEFAULT_BELLS },
-    classShifts: {}, // { 'I': { start: 1, end: 5 }, 'V': { start: 4, end: 9 } }
+    classShifts: {},
     grid: {}
   };
 }
