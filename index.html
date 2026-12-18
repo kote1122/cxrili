@@ -524,7 +524,7 @@
         <div class="palette editor-only no-print">
           <h4 style="margin-bottom:6px;">🧩 გაკვეთილების პალიტრა</h4>
           <p style="font-size:10.5px;color:#64748b;margin-bottom:8px;">
-            გადაათრიეთ უჯრაში ან დააკლიკეთ ბარათზე და შემდეგ სასურველ უჯრაზე. ცხრილში უკვე ჩასმულ გაკვეთილებს ადგილები გაუცვალეთ გადათრევით ან ორჯერ დაკლიკებით.
+            გადაათრიეთ უჯრაში ან დააკლიკეთ ბარათზე და შემდეგ სასურველ უჯრაზე. ცხრილში უკვე ჩასმულ გაკვეთილებს ადგილები გაუცვალეთ გადათრევით ან ორჯერ დაკლიკებით (მხოლოდ იმავე კლასის სვეტში).
           </p>
           <div id="paletteContainer"></div>
         </div>
@@ -1300,6 +1300,14 @@ function onCellDragStart(e, d, p, g) {
 function swapOrMoveCells(from, to) {
   if (!isEditor()) return;
   if (from.d === to.d && from.p === to.p && from.g === to.g) return;
+
+  // აკრძალე გაკვეთილის სხვა კლასის სვეტში გადატანა!
+  if (from.g !== to.g) {
+    selectedCell = null;
+    renderMasterGrid();
+    showToast(`⛔ ${from.g} კლასის გაკვეთილი მხოლოდ ${from.g} კლასის სვეტში შეგიძლიათ გადაიტანოთ!`);
+    return;
+  }
 
   const kFrom = slotKey(from.d, from.p, from.g);
   const kTo = slotKey(to.d, to.p, to.g);
