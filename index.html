@@ -513,6 +513,7 @@
     <div class="topbar-actions">
       <button id="backToAdminBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="backToSuperAdmin()">⬅ სკოლების სია</button>
       <button id="aiGenBtn" class="btn btn-ai btn-sm editor-only" style="display:none;" onclick="generateWithAI()">✨ AI გენერაცია (Gemini)</button>
+      <button id="clearGridBtn" class="btn btn-danger btn-sm editor-only" style="display:none;" onclick="clearTimetable()">🗑️ ცხრილის გასუფთავება</button>
       <button id="saveCloudBtn" class="btn btn-success btn-sm" style="display:none;" onclick="saveToCloud()">💾 შენახვა ბაზაში</button>
       <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ A4 ბეჭდვა</button>
       <button class="btn btn-outline btn-sm" onclick="logout()">გასვლა</button>
@@ -1027,6 +1028,7 @@ function openAppScreen() {
 
   document.getElementById('saveCloudBtn').style.display = isEditor() ? 'inline-flex' : 'none';
   document.getElementById('aiGenBtn').style.display = isEditor() ? 'inline-flex' : 'none';
+  document.getElementById('clearGridBtn').style.display = isEditor() ? 'inline-flex' : 'none';
   document.getElementById('backToAdminBtn').style.display = session.isSuperAdminEditing ? 'inline-flex' : 'none';
 
   document.querySelectorAll('.editor-only').forEach(el => {
@@ -1054,6 +1056,21 @@ function logout() {
   document.getElementById('superAdminScreen').style.display = 'none';
   document.getElementById('loginScreen').style.display = 'flex';
   document.getElementById('loginPassword').value = '';
+}
+
+function clearTimetable() {
+  if (!isEditor()) return;
+  if (!Object.keys(db.grid || {}).length) {
+    showToast('ცხრილი უკვე ცარიელია.');
+    return;
+  }
+  if (!confirm('ნამდვილად გსურთ მთლიანი ცხრილის გასუფთავება?\nმასწავლებლები, საგნები და პარამეტრები შენარჩუნდება.')) return;
+
+  db.grid = {};
+  selectedChip = null;
+  selectedCell = null;
+  renderAll();
+  showToast('🗑️ ცხრილი გასუფთავდა! ახლა შეგიძლიათ თავიდან დააგენერიროთ.');
 }
 
 async function generateWithAI() {
