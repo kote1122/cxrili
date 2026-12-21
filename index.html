@@ -710,9 +710,9 @@
       </div>
 
       <div class="card">
-        <h3>👥 განაყოფები (ორი მასწავლებლის სინქრონიზაცია ერთ კლასში)</h3>
+        <h3>👥 განაყოფები (ერთ კლასში 2 საგანი ერთსა და იმავე გაკვეთილზე — მაგ. გერმანული / რუსული)</h3>
         <p style="font-size:11.5px;color:#64748b;margin-top:4px;">
-          მაგალითად, თუ ერთ კლასში ნანა და ეკა პარალელურად ატარებენ განაყოფებს, ალგორითმი ორივეს მკაცრად <b>ერთსა და იმავე გაკვეთილზე</b> ჩასვამს.
+          მაგალითად, თუ V კლასში გერმანული და რუსული (ან ინგლისურის ორი ჯგუფი) პარალელურად ტარდება, ალგორითმი ორივეს მკაცრად <b>ერთსა და იმავე გაკვეთილზე</b> ჩასვამს.
         </p>
         <div class="form-row" style="margin-top:10px;">
           <div class="field">
@@ -725,7 +725,7 @@
           </div>
           <div class="field">
             <label>საგანი 1</label>
-            <input type="text" id="sgSubject1" placeholder="მაგ: ინგლისური" />
+            <input type="text" id="sgSubject1" placeholder="მაგ: გერმანული" />
           </div>
           <div class="field">
             <label>მასწავლებელი 2</label>
@@ -733,7 +733,7 @@
           </div>
           <div class="field">
             <label>საგანი 2</label>
-            <input type="text" id="sgSubject2" placeholder="მაგ: ინგლისური" />
+            <input type="text" id="sgSubject2" placeholder="მაგ: რუსული" />
           </div>
           <div class="field">
             <label>საათი/კვირა</label>
@@ -1383,21 +1383,26 @@ function checkConflicts(d, p, g) {
   const entry = db.grid[slotKey(d, p, g)];
   if (!entry) return [];
   const issues = [];
-  const teacher = getTeacher(entry.teacherId);
 
   if (!isInClassShift(p, g)) {
     const sh = getClassShift(g);
     issues.push(`ცვლის გარეთ (${sh.start}–${sh.end})`);
   }
 
-  if (teacher) {
-    if ((teacher.dayOff || []).includes(d)) issues.push('უქმე დღე');
-    if (teacher.availability && Number(teacher.availability[`${d}-${p}`]) === 0) {
+  const entryTeachers = (entry.splitTeachers && entry.splitTeachers.length)
+    ? entry.splitTeachers.map(st => st.teacherId)
+    : [entry.teacherId];
+
+  entryTeachers.forEach(tid => {
+    const teacher = getTeacher(tid);
+    if (!teacher) return;
+    if ((teacher.dayOff || []).includes(d) && !issues.includes('უქმე დღე')) issues.push('უქმე დღე');
+    if (teacher.availability && Number(teacher.availability[`${d}-${p}`]) === 0 && !issues.includes('გრაფიკით აკრძალული')) {
       issues.push('გრაფიკით აკრძალული');
     }
     const minP = teacher.earliestPeriod ? Number(teacher.earliestPeriod[d] || 1) : 1;
     if (p < minP) issues.push(`მოდის მე-${minP}-დან`);
-  }
+  });
 
   const partners = getPartnerGrades(g, entry.subject);
 
@@ -1405,11 +1410,20 @@ function checkConflicts(d, p, g) {
     if (otherG === g) continue;
     const other = db.grid[slotKey(d, p, otherG)];
     if (!other) continue;
-    if (other.teacherId === entry.teacherId && !entry.splitTeachers) {
-      if (partners.includes(otherG) && other.subject.trim().toLowerCase() === entry.subject.trim().toLowerCase()) {
-        continue;
+    const otherTeachers = (other.splitTeachers && other.splitTeachers.length)
+      ? other.splitTeachers.map(st => st.teacherId)
+      : [other.teacherId];
+
+    for (const tid of entryTeachers) {
+      if (otherTeachers.includes(tid)) {
+        if (!entry.splitTeachers && !other.splitTeachers &&
+            partners.includes(otherG) &&
+            other.subject.trim().toLowerCase() === entry.subject.trim().toLowerCase()) {
+          continue;
+        }
+        const tag = `გადაკვეთა (${otherG})`;
+        if (!issues.includes(tag)) issues.push(tag);
       }
-      issues.push(`გადაკვეთა (${otherG})`);
     }
   }
   return issues;
@@ -1417,10 +1431,18 @@ function checkConflicts(d, p, g) {
 
 function countPlacedHours(teacherId, subject, grade) {
   let count = 0;
+  const sNorm = String(subject || '').trim().toLowerCase();
   for (const k in db.grid) {
     const item = db.grid[k];
     const g = k.split('-')[2];
-    if (item && item.teacherId === teacherId && item.subject === subject && g === grade) {
+    if (!item || g !== grade) continue;
+    if (item.splitTeachers && item.splitTeachers.length) {
+      const matched = item.splitTeachers.some(st => {
+        const stNorm = String(st.subject || '').trim().toLowerCase();
+        return st.teacherId === teacherId && (stNorm === sNorm || stNorm.includes(sNorm) || sNorm.includes(stNorm));
+      });
+      if (matched) count++;
+    } else if (item.teacherId === teacherId && String(item.subject || '').trim().toLowerCase() === sNorm) {
       count++;
     }
   }
