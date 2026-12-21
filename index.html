@@ -98,6 +98,8 @@
     .btn-primary:hover { background: #1d4ed8; }
     .btn-success { background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ai { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; }
+    .btn-ai:hover { filter: brightness(1.08); }
     .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
     .btn-outline:hover { background: #f8fafc; }
     .btn-sm { padding: 5px 10px; font-size: 11px; }
@@ -501,6 +503,7 @@
     <h2 id="topSchoolTitle">🏫 სკოლის ცხრილი <span id="roleBadge" class="badge-role"></span></h2>
     <div class="topbar-actions">
       <button id="backToAdminBtn" class="btn btn-outline btn-sm" style="display:none;" onclick="backToSuperAdmin()">⬅ სკოლების სია</button>
+      <button id="aiGenBtn" class="btn btn-ai btn-sm editor-only" style="display:none;" onclick="generateWithAI()">✨ AI გენერაცია (Gemini)</button>
       <button id="saveCloudBtn" class="btn btn-success btn-sm" style="display:none;" onclick="saveToCloud()">💾 შენახვა ბაზაში</button>
       <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ A4 ბეჭდვა</button>
       <button class="btn btn-outline btn-sm" onclick="logout()">გასვლა</button>
@@ -784,7 +787,7 @@ function showToast(msg) {
   t.textContent = msg;
   t.style.display = 'block';
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => t.style.display = 'none', 2800);
+  window._toastTimer = setTimeout(() => t.style.display = 'none', 3200);
 }
 
 async function apiPost(payload) {
@@ -933,6 +936,7 @@ function openAppScreen() {
   document.getElementById('printHeaderTitle').textContent = `${session.schoolName} — გაკვეთილების ცხრილი`;
 
   document.getElementById('saveCloudBtn').style.display = isEditor() ? 'inline-flex' : 'none';
+  document.getElementById('aiGenBtn').style.display = isEditor() ? 'inline-flex' : 'none';
   document.getElementById('backToAdminBtn').style.display = session.isSuperAdminEditing ? 'inline-flex' : 'none';
 
   document.querySelectorAll('.editor-only').forEach(el => {
@@ -960,6 +964,93 @@ function logout() {
   document.getElementById('superAdminScreen').style.display = 'none';
   document.getElementById('loginScreen').style.display = 'flex';
   document.getElementById('loginPassword').value = '';
+}
+
+// ==================== AI GENERATION (ANONYMIZED TEACHER CODES) ====================
+async function generateWithAI() {
+  if (!isEditor()) return;
+  if (!db.assignments.length) {
+    showToast('ჯერ დაამატეთ მასწავლებლები და საგნის საათები!');
+    return;
+  }
+
+  const customNote = prompt(
+    'არასავალდებულო სურვილი Gemini-სთვის (მაგ: "მათემატიკა ჩასვი I–IV გაკვეთილებზე"):\nდატოვეთ ცარიელი და დააჭირეთ OK თუ არ გსურთ.',
+    ''
+  );
+  if (customNote === null) return;
+
+  const btn = document.getElementById('aiGenBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Gemini ადგენს...';
+
+  try {
+    // 1. ანონიმიზაცია: სახელების ნაცვლად ვგზავნით მხოლოდ კოდებს (t1, t2, t3...)
+    const codeToRealId = {};
+    const realIdToCode = {};
+    const anonTeachers = db.teachers.map((t, idx) => {
+      const code = `T${idx + 1}`;
+      codeToRealId[code] = t.id;
+      realIdToCode[t.id] = code;
+      return {
+        code,
+        dayOff: t.dayOff || [],
+        earliestPeriod: t.earliestPeriod || {}
+      };
+    });
+
+    const anonAssignments = db.assignments.map(a => ({
+      teacherId: realIdToCode[a.teacherId] || a.teacherId,
+      subject: a.subject,
+      grade: a.grade,
+      hours: Number(a.hours) || 1
+    }));
+
+    const anonShifts = {};
+    GRADES.forEach(g => {
+      anonShifts[g] = getClassShift(g);
+    });
+
+    const payload = {
+      periodCount: getPeriods().length,
+      classShifts: anonShifts,
+      combinedPairs: db.combinedPairs || [],
+      teachers: anonTeachers,
+      assignments: anonAssignments,
+      customNote: customNote.trim()
+    };
+
+    const resp = await apiPost({
+      action: 'generateWithAI',
+      schoolId: session.schoolId,
+      password: session.password,
+      payload
+    });
+
+    if (!resp.ok) {
+      showToast('❌ AI შეცდომა: ' + (resp.error || 'უცნობი შეცდომა'));
+      return;
+    }
+
+    // 2. უკან დეკოდირება: T1 -> რეალური teacherId (სახელი დაბრუნდება საიტზევე)
+    const newGrid = {};
+    const rawGrid = resp.grid || {};
+    for (const k in rawGrid) {
+      const item = rawGrid[k];
+      if (!item || !item.teacherId || !item.subject) continue;
+      const realId = codeToRealId[item.teacherId] || item.teacherId;
+      newGrid[k] = { teacherId: realId, subject: String(item.subject).trim() };
+    }
+
+    db.grid = newGrid;
+    renderAll();
+    showToast('✨ ცხრილი დაგენერირდა! შეამოწმეთ წითელი კონფლიქტები და დააჭირეთ „შენახვა ბაზაში“.');
+  } catch (e) {
+    showToast('❌ კავშირის შეცდომა: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✨ AI გენერაცია (Gemini)';
+  }
 }
 
 // ==================== SUPER ADMIN FUNCTIONS ====================
@@ -1301,7 +1392,6 @@ function swapOrMoveCells(from, to) {
   if (!isEditor()) return;
   if (from.d === to.d && from.p === to.p && from.g === to.g) return;
 
-  // აკრძალე გაკვეთილის სხვა კლასის სვეტში გადატანა!
   if (from.g !== to.g) {
     selectedCell = null;
     renderMasterGrid();
