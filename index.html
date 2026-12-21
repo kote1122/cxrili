@@ -639,18 +639,29 @@
           </div>
           <div class="field">
             <label>საგანი</label>
-            <input type="text" id="assignSubject" placeholder="მაგ: მათემატიკა" />
+            <input type="text" id="assignSubject" placeholder="მაგ: რუსული" />
           </div>
           <div class="field">
-            <label>კლასი</label>
-            <select id="assignGrade"></select>
-          </div>
-          <div class="field">
-            <label>საათი/კვირა</label>
-            <input type="number" id="assignHours" value="2" min="1" max="15" style="width:70px;" />
+            <label>საათი/კვირა (თითო კლასში)</label>
+            <input type="number" id="assignHours" value="2" min="1" max="15" style="width:90px;" />
           </div>
           <button class="btn btn-success" onclick="addAssignment()">მიბმა</button>
         </div>
+
+        <div style="margin-top:8px;padding:8px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+            <label style="font-size:11.5px;font-weight:700;">აირჩიეთ კლასები (შეგიძლიათ რამდენიმე ერთდროულად მოპტიჩკოთ):</label>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="selectGradesPreset('all')">ყველა (I–XII)</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="selectGradesPreset('1-6')">I–VI</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="selectGradesPreset('5-12')">V–XII</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="selectGradesPreset('7-12')">VII–XII</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="selectGradesPreset('none')">გასუფთავება</button>
+            </div>
+          </div>
+          <div id="assignGradesCheckboxes" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+        </div>
+
         <table class="data-table">
           <thead>
             <tr>
@@ -1101,7 +1112,6 @@ async function generateWithAI() {
   btn.textContent = '⏳ Gemini ადგენს...';
 
   try {
-    // 1. ანონიმიზაცია: სახელების ნაცვლად ვგზავნით მხოლოდ კოდებს (T1, T2, T3...)
     const codeToRealId = {};
     const realIdToCode = {};
     const anonTeachers = db.teachers.map((t, idx) => {
@@ -1160,7 +1170,6 @@ async function generateWithAI() {
       return;
     }
 
-    // 2. უკან დეკოდირება: T1 -> რეალური teacherId
     const newGrid = {};
     const rawGrid = resp.grid || {};
     for (const k in rawGrid) {
@@ -1244,7 +1253,6 @@ function toggleMatrixCell(key) {
   if (!t) return;
   if (!t.availability) t.availability = {};
   const cur = t.availability[key] !== undefined ? Number(t.availability[key]) : 1;
-  // 1 (თავისუფალი) -> 2 (სასურველი) -> 0 (აკრძალული) -> 1
   t.availability[key] = cur === 1 ? 2 : (cur === 2 ? 0 : 1);
   renderMatrixTable();
 }
@@ -1365,14 +1373,38 @@ function switchTab(tabId) {
 
 function populateDropdowns() {
   const gradeOpts = GRADES.map(g => `<option value="${g}">${g} კლ.</option>`).join('');
-  ['assignGrade', 'classViewSelect', 'combGradeA', 'combGradeB', 'sgGrade'].forEach(id => {
+  ['classViewSelect', 'combGradeA', 'combGradeB', 'sgGrade'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.innerHTML = gradeOpts;
   });
+
+  const cbWrap = document.getElementById('assignGradesCheckboxes');
+  if (cbWrap) {
+    cbWrap.innerHTML = GRADES.map(g => `
+      <label style="display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer;font-size:11.5px;font-weight:600;">
+        <input type="checkbox" class="assign-grade-cb" value="${g}" /> ${g} კლ.
+      </label>
+    `).join('');
+  }
+
   const tOpts = db.teachers.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
   ['assignTeacher', 'teacherViewSelect', 'sgTeacher1', 'sgTeacher2'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.innerHTML = tOpts;
+  });
+}
+
+function selectGradesPreset(mode) {
+  const ranges = {
+    'all': GRADES,
+    '1-6': ['I','II','III','IV','V','VI'],
+    '5-12': ['V','VI','VII','VIII','IX','X','XI','XII'],
+    '7-12': ['VII','VIII','IX','X','XI','XII'],
+    'none': []
+  };
+  const allowed = ranges[mode] || [];
+  document.querySelectorAll('.assign-grade-cb').forEach(cb => {
+    cb.checked = allowed.includes(cb.value);
   });
 }
 
@@ -1866,12 +1898,41 @@ function renderTeachersTable() {
 function addAssignment() {
   const teacherId = document.getElementById('assignTeacher').value;
   const subject = document.getElementById('assignSubject').value.trim();
-  const grade = document.getElementById('assignGrade').value;
   const hours = Number(document.getElementById('assignHours').value) || 1;
-  if (!teacherId || !subject) return;
-  db.assignments.push({ id: 'a' + Date.now(), teacherId, subject, grade, hours });
+  const selectedGrades = Array.from(document.querySelectorAll('.assign-grade-cb:checked')).map(cb => cb.value);
+
+  if (!teacherId || !subject) {
+    showToast('აირჩიეთ მასწავლებელი და ჩაწერეთ საგანი!');
+    return;
+  }
+  if (!selectedGrades.length) {
+    showToast('მონიშნეთ მინიმუმ ერთი კლასი!');
+    return;
+  }
+
+  let addedCount = 0;
+  selectedGrades.forEach((grade, idx) => {
+    const exists = db.assignments.some(a =>
+      a.teacherId === teacherId &&
+      a.subject.trim().toLowerCase() === subject.toLowerCase() &&
+      a.grade === grade
+    );
+    if (!exists) {
+      db.assignments.push({
+        id: 'a' + Date.now() + '_' + idx,
+        teacherId,
+        subject,
+        grade,
+        hours
+      });
+      addedCount++;
+    }
+  });
+
   document.getElementById('assignSubject').value = '';
+  selectGradesPreset('none');
   renderAll();
+  showToast(`✅ ${subject} მიება ${addedCount} კლასს!`);
 }
 
 function deleteAssignment(id) {
